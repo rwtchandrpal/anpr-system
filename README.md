@@ -5,6 +5,7 @@ and shows the guard **Allow** or **Check**. Every entry is saved for search and 
 The system advises; the guard decides.
 
 See the [PRD](docs/PRD.md) for scope, requirements and milestones, and [architecture.md](docs/architecture.md) for the system design.
+Coding agents: read [docs/agent-context.md](docs/agent-context.md) first (project state, hard rules, workflow).
 
 ## Repository layout
 
