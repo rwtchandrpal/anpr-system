@@ -494,6 +494,7 @@ backend/src/gate_api/
   config.py          # env settings
   db.py              # engine, session dependency
   security.py        # password hashing, sessions, role dependencies, worker token
+  cli.py             # admin commands, e.g. `python -m gate_api.cli create-admin`
   models/            # SQLAlchemy ORM models (one file per table group)
   schemas/           # Pydantic request/response models
   routers/           # auth, users, vehicles, recognitions, entries, purposes,
@@ -528,7 +529,7 @@ Guard screen rules (PRD §7): readable from ~1 m, colour **plus** text/icon, one
 | Passwords | Argon2id (`argon2-cffi`); login rate-limited per username and IP |
 | Sessions | Random 256-bit token in an `HttpOnly; Secure; SameSite=Strict` cookie; only its hash is stored; 12 h idle / 7 day absolute expiry |
 | CSRF | SameSite=Strict + `Origin` header check on state-changing requests |
-| Authorisation | Role checked server-side on every route (deny by default); guards can only list today's entries |
+| Authorisation | Role checked server-side on every route (deny by default: only `security.PUBLIC_ROUTES` skip the login check, and a test enforces it); guards can only list today's entries |
 | Worker auth | Long random `WORKER_TOKEN` in `.env`, sent as a bearer header; only `/worker/*` routes accept it |
 | Transport | HTTPS via Caddy `tls internal` on the LAN, including the guard laptop |
 | Input | Pydantic validation; ORM queries only; uploads limited to JPEG/PNG and a size cap; OCR text validated before storage |

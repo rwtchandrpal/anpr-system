@@ -54,6 +54,12 @@ New migration after changing the ORM models in `backend/src/gate_api/models/`:
 alembic -c backend/alembic.ini revision --autogenerate -m "what changed"
 ```
 
+Create the first admin user (asks for a password):
+
+```powershell
+python -m gate_api.cli create-admin --username admin
+```
+
 Run the database and API:
 
 ```powershell

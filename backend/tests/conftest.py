@@ -9,16 +9,21 @@ unless ``REQUIRE_DB=1`` (set in CI), in which case they fail.
 """
 
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from helpers import PASSWORD, login
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
+
+if TYPE_CHECKING:
+    from gate_api.models import User
 
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL", "postgresql+psycopg://gate:change-me@localhost:5432/gate_test"
@@ -65,13 +70,39 @@ def db(db_engine: Engine) -> Iterator[Session]:
 
 @pytest.fixture
 def client(db: Session) -> Iterator[TestClient]:
-    """API client whose requests use the test session."""
+    """API client whose requests use the test session. HTTPS so the Secure cookie is sent."""
     from gate_api.db import get_db
     from gate_api.main import app
 
     app.dependency_overrides[get_db] = lambda: db
     try:
-        with TestClient(app) as test_client:
+        with TestClient(app, base_url="https://testserver") as test_client:
             yield test_client
     finally:
         app.dependency_overrides.pop(get_db, None)
+
+
+@pytest.fixture
+def make_user(db: Session) -> Callable[..., "User"]:
+    from gate_api.services.users import create_user
+
+    def _make(username: str = "guard1", role: str = "guard", password: str = PASSWORD):
+        user = create_user(db, username=username, password=password, role=role)
+        db.flush()
+        return user
+
+    return _make
+
+
+@pytest.fixture
+def admin_client(client: TestClient, make_user) -> TestClient:
+    make_user("admin1", "admin")
+    login(client, "admin1")
+    return client
+
+
+@pytest.fixture
+def guard_client(client: TestClient, make_user) -> TestClient:
+    make_user("guard1", "guard")
+    login(client, "guard1")
+    return client
