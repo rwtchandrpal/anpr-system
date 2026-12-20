@@ -2,13 +2,15 @@ from datetime import date
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from gate_api import security
-from gate_api.models import Entry, RegisteredVehicle, User
+from gate_api.models import Entry, RegisteredVehicle, User, VisitPurpose
+from gate_api.routers.audit_log import entity_trail
 from gate_api.routers.errors import field_error
+from gate_api.schemas.admin import EntryDetail
 from gate_api.schemas.entries import (
     EntryOut,
     EntryPage,
@@ -17,9 +19,10 @@ from gate_api.schemas.entries import (
     VehicleSummary,
 )
 from gate_api.schemas.worker import ManualEntry
-from gate_api.security import DB, CurrentUser
+from gate_api.security import DB, AdminUser, CurrentUser
 from gate_api.services import audit, images, search
 from gate_api.services import entries as entry_service
+from gate_api.services.csvout import to_csv
 from gate_api.services.events import bus
 from gate_api.timeutil import local_day_bounds, local_today, now_utc
 
@@ -50,22 +53,14 @@ def get_visible_entry(db: Session, entry_id: int, user: User) -> Entry:
     return entry
 
 
-@router.get("")
-def list_entries(
-    request: Request,
-    db: DB,
-    user: CurrentUser,
-    q: Annotated[str | None, Query(max_length=40)] = None,
-    date_from: Annotated[date | None, Query(alias="from")] = None,
-    date_to: Annotated[date | None, Query(alias="to")] = None,
-    entry_type: Literal["registered", "visitor", "unknown"] | None = None,
-    decision: Literal["allow", "check"] | None = None,
-    outcome: str | None = None,
-    limit: Annotated[int, Query(ge=1, le=200)] = 50,
-    offset: Annotated[int, Query(ge=0)] = 0,
-) -> EntryPage:
-    """Latest first. Guards always get today only; admins may filter by date range.
-    ``q`` searches plates: exact, then partial (3+ characters), then fuzzy (PRD A-4)."""
+def _filtered(
+    user: User,
+    date_from: date | None,
+    date_to: date | None,
+    entry_type: str | None,
+    decision: str | None,
+    outcome: str | None,
+):
     query = select(Entry)
     if user.role != "admin":
         date_from = date_to = local_today()
@@ -79,6 +74,33 @@ def list_entries(
         query = query.where(Entry.decision == decision)
     if outcome:
         query = query.where(Entry.outcome == outcome)
+    return query
+
+
+Q = Annotated[str | None, Query(max_length=40)]
+From = Annotated[date | None, Query(alias="from")]
+To = Annotated[date | None, Query(alias="to")]
+EntryType = Literal["registered", "visitor", "unknown"] | None
+Decision = Literal["allow", "check"] | None
+
+
+@router.get("")
+def list_entries(
+    request: Request,
+    db: DB,
+    user: CurrentUser,
+    q: Q = None,
+    date_from: From = None,
+    date_to: To = None,
+    entry_type: EntryType = None,
+    decision: Decision = None,
+    outcome: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> EntryPage:
+    """Latest first. Guards always get today only; admins may filter by date range.
+    ``q`` searches plates: exact, then partial (3+ characters), then fuzzy (PRD A-4)."""
+    query = _filtered(user, date_from, date_to, entry_type, decision, outcome)
     found = search.search_entries(db, query, q, limit=limit, offset=offset)
     if q and q.strip():
         audit.record(
@@ -95,9 +117,100 @@ def list_entries(
     )
 
 
+EXPORT_LIMIT = 10_000
+EXPORT_COLUMNS = [
+    "id",
+    "captured_at",
+    "source",
+    "camera_id",
+    "plate",
+    "entry_type",
+    "decision",
+    "decision_reason",
+    "outcome",
+    "owner_name",
+    "purpose",
+    "purpose_note",
+    "resolved_at",
+]
+READ_COLUMNS = [
+    "plate_raw",
+    "plate_normalized",
+    "plate_auto_corrected",
+    "plate_guard_corrected",
+    "corrections",
+    "plate_format",
+    "format_valid",
+    "confidence",
+    "frames_used",
+    "model_version",
+]
+
+
+@router.get("/export.csv")
+def export_entries(
+    request: Request,
+    db: DB,
+    admin: AdminUser,
+    q: Q = None,
+    date_from: From = None,
+    date_to: To = None,
+    entry_type: EntryType = None,
+    decision: Decision = None,
+    outcome: str | None = None,
+    include_reads: bool = False,
+) -> Response:
+    """The current search as CSV (PRD A-8), newest first, up to 10,000 rows.
+    ``include_reads`` adds the OCR fields, for picking training samples (A-6)."""
+    query = _filtered(admin, date_from, date_to, entry_type, decision, outcome)
+    found = search.search_entries(db, query, q, limit=EXPORT_LIMIT, offset=0)
+    purposes = {p.id: p.label for p in db.scalars(select(VisitPurpose))}
+    owners = {
+        v.id: v.owner_name
+        for v in db.scalars(
+            select(RegisteredVehicle).where(
+                RegisteredVehicle.id.in_({e.vehicle_id for e in found.entries if e.vehicle_id})
+            )
+        )
+    }
+    columns = EXPORT_COLUMNS + (READ_COLUMNS if include_reads else [])
+
+    def row(e: Entry) -> list:
+        values = {c: getattr(e, c) for c in columns if c not in ("owner_name", "purpose")}
+        values["captured_at"] = e.captured_at.isoformat()
+        values["resolved_at"] = e.resolved_at.isoformat() if e.resolved_at else None
+        values["owner_name"] = owners.get(e.vehicle_id)
+        values["purpose"] = purposes.get(e.purpose_id)
+        return [values[c] for c in columns]
+
+    audit.record(
+        db,
+        "entry.export",
+        user_id=admin.id,
+        entity="entry",
+        after={
+            "q": q,
+            "rows": len(found.entries),
+            "include_reads": include_reads,
+            "from": str(date_from) if date_from else None,
+            "to": str(date_to) if date_to else None,
+        },
+        ip=security.client_ip(request),
+    )
+    db.commit()
+    return Response(
+        to_csv(columns, (row(e) for e in found.entries)),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="entries.csv"'},
+    )
+
+
 @router.get("/{entry_id}")
-def get_entry(entry_id: int, db: DB, user: CurrentUser) -> EntryOut:
-    return entry_out(db, get_visible_entry(db, entry_id, user))
+def get_entry(entry_id: int, db: DB, user: CurrentUser) -> EntryDetail:
+    """Admins also get the entry's audit trail (corrections, resolution, image views)."""
+    out = entry_out(db, get_visible_entry(db, entry_id, user))
+    trail = entity_trail(db, "entry", entry_id) if user.role == "admin" else None
+    return EntryDetail(**out.model_dump(), audit=trail)
 
 
 def publish(event: str, out: EntryOut) -> EntryOut:

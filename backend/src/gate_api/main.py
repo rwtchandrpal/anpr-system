@@ -12,16 +12,19 @@ from gate_api import db as database
 from gate_api import jobs
 from gate_api.config import settings
 from gate_api.routers import (
+    admin_settings,
+    audit_log,
     auth,
     entries,
     events,
     purposes,
     recognitions,
+    reports,
     users,
     vehicles,
     worker,
 )
-from gate_api.services import recognition
+from gate_api.services import recognition, retention
 from gate_api.services.events import bus
 
 log = logging.getLogger(__name__)
@@ -81,10 +84,23 @@ def create_app() -> FastAPI:
             "version": engine.reader.model_version if engine and engine.reader else None,
             "error": engine.error if engine else "not started",
         }
-        ok = db_ok and models["loaded"]
-        return {"status": "ok" if ok else "degraded", "db": db_ok, "models": models}
+        disk = retention.disk_status()
+        ok = db_ok and models["loaded"] and not disk["low"]
+        return {"status": "ok" if ok else "degraded", "db": db_ok, "models": models, "disk": disk}
 
-    for module in (auth, users, vehicles, recognitions, entries, purposes, events, worker):
+    for module in (
+        auth,
+        users,
+        vehicles,
+        recognitions,
+        entries,
+        purposes,
+        events,
+        worker,
+        reports,
+        admin_settings,
+        audit_log,
+    ):
         api.include_router(module.router)
     app.include_router(api)
     return app

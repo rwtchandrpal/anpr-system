@@ -465,7 +465,7 @@ Base path `/api`. JSON unless noted. **Roles**: G = guard, A = admin, W = worker
 
 | Method | Path | Role | Purpose | PRD |
 |---|---|---|---|---|
-| GET | `/health` | — | Liveness, DB and model status | |
+| GET | `/health` | — | Liveness, DB, model and disk status (`degraded` when free space is low: < 2 GB or < 5 %) | |
 | POST | `/auth/login` | — | Username + password → session cookie | A-9 |
 | POST | `/auth/logout` | G | End session | |
 | GET | `/auth/me` | G | Current user and role | |
@@ -477,13 +477,14 @@ Base path `/api`. JSON unless noted. **Roles**: G = guard, A = admin, W = worker
 | POST | `/recognitions` | G | Upload one photo → recognise → entry (multipart) | R-1, G-1 |
 | POST | `/entries/manual` | G | Guard-typed plate for an unreadable vehicle | G-7 |
 | GET | `/entries` | G | Guard: today only. Admin: search + filters | G-6, A-4 |
-| GET | `/entries/{id}` | G | Entry detail incl. reads and audit trail (admin) | A-5 |
+| GET | `/entries/{id}` | G | Entry detail incl. reads; admins also get its audit trail | A-5 |
 | PATCH | `/entries/{id}/plate` | G | Correct plate, re-decide | G-4, A-6 |
 | POST | `/entries/{id}/resolve` | G | Outcome (`allowed`/`turned_away`) + purpose | G-3, G-5 |
 | GET | `/entries/{id}/crop` | G | Plate crop image (authenticated, audited) | A-5 |
-| GET | `/entries/export.csv` | A | Export search results | A-8 |
+| GET | `/entries/export.csv` | A | Export search results (same filters and `q`; up to 10,000 rows; `include_reads=true` adds OCR fields for training samples; audited; formula-safe cells) | A-8, A-6 |
 | GET | `/purposes` | G | Pick-list | G-3 |
-| POST, PATCH | `/purposes`, `/purposes/{id}` | A | Edit pick-list | |
+| GET | `/purposes/all` | A | Pick-list including hidden purposes | |
+| POST, PATCH | `/purposes`, `/purposes/{id}` | A | Add, rename, hide (`is_active`), reorder (`sort_order`); never deleted | |
 | GET | `/reports/summary` | A | Totals: registered vs visitor, outcomes | A-7 |
 | GET | `/reports/daily` | A | Entries per day | A-7 |
 | GET | `/reports/hourly` | A | Entries per hour of day (busy hours) | A-7 |
@@ -491,13 +492,13 @@ Base path `/api`. JSON unless noted. **Roles**: G = guard, A = admin, W = worker
 | GET | `/events/stream` | G | SSE stream (see below) | G-8 |
 | GET | `/cameras` | G | Camera status: online, fps, queue size, last heartbeat | G-9 |
 | GET, PATCH | `/settings` | A | Runtime settings | A-10 |
-| GET | `/audit` | A | Audit log viewer | |
+| GET | `/audit` | A | Audit log viewer: filter by `user_id`, `action` (prefix), `entity`, `entity_id`, dates | |
 | POST | `/worker/entries` | W | Worker posts a read + crop (multipart) | R-7 |
 | POST | `/worker/heartbeat` | W | Camera/worker alive, fps, queue size | G-9 |
 
 Vehicle import accepts `.csv` (UTF-8) and `.xlsx` with at least `plate` and `owner_name` columns (also `category`, `department`, `valid_until`, `notes`); rows with any error are listed and never imported. Blocking a vehicle needs a `block_reason`. Guards' "today" is the local calendar day (`LOCAL_TIMEZONE`, default `Asia/Kolkata`).
 
-Reports accept `from`, `to` and `format=csv`. Validation errors return `422` with field details; nothing leaks a stack trace.
+Reports accept `from`, `to` (default: the last 30 days; at most a year) and `format=csv`; days and hours are local time. A CSV download is audited. Validation errors return `422` with field details; nothing leaks a stack trace.
 
 **SSE events** (`text/event-stream`, one stream per logged-in browser):
 
@@ -521,7 +522,7 @@ backend/src/gate_api/
   db.py              # engine, session dependency
   security.py        # password hashing, sessions, role dependencies, worker token
   cli.py             # admin commands, e.g. `python -m gate_api.cli create-admin`
-  jobs.py            # background jobs: camera status (5 s), unresolved Checks (60 s)
+  jobs.py            # background jobs: camera status (5 s), unresolved Checks (60 s), image retention (6 h)
   models/            # SQLAlchemy ORM models (one file per table group)
   schemas/           # Pydantic request/response models
   routers/           # auth, users, vehicles, recognitions, entries, purposes,
