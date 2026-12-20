@@ -205,3 +205,9 @@ def test_unresolved_job(db, guard_client, monkeypatch):
     assert changed == [old]
     assert (old.outcome, recent.outcome) == ("unresolved", "pending")
     assert actions(db, "entry.unresolved")
+
+
+def test_raw_text_keeps_all_voted_reads(worker_client, registered):
+    raw = " | ".join(["MH12AB1234"] * 5)  # 62 characters from read_track
+    res = post(worker_client, read(raw_text=raw))
+    assert res.status_code == 201 and res.json()["entry"]["plate_raw"] == raw

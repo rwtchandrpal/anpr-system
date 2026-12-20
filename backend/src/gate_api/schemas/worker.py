@@ -14,7 +14,7 @@ class WorkerRead(BaseModel):
     source: Literal["video", "live"] = "live"
     track_key: str = Field(min_length=3, max_length=200)
     captured_at: datetime
-    raw_text: str = Field(default="", max_length=40)
+    raw_text: str = Field(default="", max_length=200)  # all K reads, " | "-joined
     normalized: str = Field(default="", max_length=20)
     corrected: str | None = Field(default=None, max_length=20)
     corrections: list[str] = Field(default_factory=list, max_length=10)
