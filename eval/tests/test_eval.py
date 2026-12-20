@@ -57,8 +57,9 @@ def test_percentile():
     assert percentile([], 0.95) == 0.0
 
 
-def _row(image, plate, day, source="gate", box=("1", "1", "5", "5")):
-    return dict(zip(COLUMNS, [image, plate, *box, "one_row", "", source, day], strict=True))
+def _row(image, plate, day, source="gate", box=("1", "1", "5", "5"), group="", layout="one_row"):
+    values = [image, plate, *box, layout, "", source, day, group]
+    return dict(zip(COLUMNS, values, strict=True))
 
 
 def test_split_is_plate_disjoint_and_uses_gate_test_days():
@@ -104,6 +105,37 @@ def test_lock_and_verify(tmp_path: Path):
         split.lock(labels, image.parent, locked)  # never replace a locked set
     image.write_bytes(b"changed")
     assert split.verify(locked) == ["changed a.jpg"]
+
+
+def test_split_keeps_a_group_together():
+    rows = [
+        _row("t.jpg", "MH12AB1234", "2027-01-20"),  # test
+        *[_row(f"copy{i}.jpg", "", "", source="npds", group="npds:p1") for i in range(5)],
+        *[_row(f"x{i}.jpg", f"GJ01AA{i:04d}", "2027-01-09") for i in range(20)],
+    ]
+    for seed in range(5):
+        parts = split.split(rows, {"2027-01-20"}, val_fraction=0.5, seed=seed)
+        copies = [k for k, v in parts.items() if any(r["group"] == "npds:p1" for r in v)]
+        assert len(copies) == 1
+        assert sum(r["group"] == "npds:p1" for r in parts[copies[0]]) == 5
+
+
+def test_check_disjoint_catches_shared_group():
+    a = _row("a", "", "d", group="g1")
+    b = _row("b", "", "d", group="g1")
+    with pytest.raises(split.SplitError):
+        split.check_disjoint({"train": [a], "val": [b]})
+
+
+def test_labels_without_group_column_and_empty_layout(tmp_path: Path):
+    labels = tmp_path / "labels.csv"
+    old_columns = [c for c in COLUMNS if c != "group"]
+    with labels.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=old_columns, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerow(_row("a.jpg", "MH12AB1234", "d", layout=""))
+    (image,) = read_images(labels)
+    assert image.plates[0].layout == "unknown"
 
 
 def test_read_images_groups_rows(tmp_path: Path):

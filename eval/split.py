@@ -9,6 +9,7 @@ Rules:
 - The test set is our own gate images (``source == gate``) from the given separate days.
 - No plate appears in more than one split: images sharing a plate stay together, and any
   train/val image showing a test plate is dropped from train/val.
+- Images with the same ``group`` (e.g. augmented copies of one photo) also stay together.
 - ``--lock`` copies the test labels to the locked folder with a SHA-256 manifest of the
   labels and every image; ``--verify`` checks nothing changed. Never train or tune on it.
 """
@@ -30,6 +31,10 @@ class SplitError(ValueError):
 
 def _plates(rows: list[dict[str, str]]) -> set[str]:
     return {r["plate"].strip().upper() for r in rows if r["plate"].strip()}
+
+
+def _groups(rows: list[dict[str, str]]) -> set[str]:
+    return {g for r in rows if (g := (r.get("group") or "").strip())}
 
 
 def split(
@@ -71,7 +76,10 @@ def split(
 
 
 def _components(names: list[str], images: dict[str, list[dict[str, str]]]) -> dict[str, str]:
-    """Union-find: map each image to a group id; images sharing any plate share a group."""
+    """Union-find: map each image to a group id.
+
+    Images that share any plate, or the same non-empty ``group`` value, share a group id.
+    """
     parent: dict[str, str] = {}
 
     def find(x: str) -> str:
@@ -86,6 +94,8 @@ def _components(names: list[str], images: dict[str, list[dict[str, str]]]) -> di
         find(node)
         for plate in _plates(images[name]):
             parent[find(node)] = find(f"plate:{plate}")
+        for group in {(r.get("group") or "").strip() for r in images[name]} - {""}:
+            parent[find(node)] = find(f"group:{group}")
     return {name: find(f"img:{name}") for name in names}
 
 
@@ -96,6 +106,9 @@ def check_disjoint(parts: dict[str, list[dict[str, str]]]) -> None:
             shared = _plates(parts[a]) & _plates(parts[b])
             if shared:
                 raise SplitError(f"{a} and {b} share plates: {sorted(shared)[:5]}")
+            groups = _groups(parts[a]) & _groups(parts[b])
+            if groups:
+                raise SplitError(f"{a} and {b} share groups: {sorted(groups)[:5]}")
 
 
 def _sha256(path: Path) -> str:

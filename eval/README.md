@@ -6,6 +6,15 @@ per-vehicle, grammar and voting gains, latency.
 The scripts import `anpr_core` directly, so the reported numbers come from the same code the
 app runs (architecture D3). Label format: see `labels.py` and `data/README.md`.
 
+## Convert public datasets (ACC-02)
+
+```powershell
+python eval/convert_public.py --public-dir data/public --out data/public/labels.csv
+```
+
+Writes one labels file for the datasets in the "In use" table of `data/README.md`, with
+`source` set to the dataset name. See the script's docstring for what is kept and tagged.
+
 ## Split the data (ACC-03)
 
 ```powershell
@@ -16,7 +25,7 @@ python eval/split.py --verify data/test_locked
 
 - The test set is our own **gate** images from separate days. No plate is in two splits
   (images linked by a shared plate stay together; train/val images showing a test plate are
-  dropped).
+  dropped). Images with the same `group` value also stay together.
 - `--lock` writes `MANIFEST.json` with SHA-256 hashes of the labels and every image. A locked
   set is never replaced, and is **never used for training or tuning**.
 

@@ -19,8 +19,8 @@ data/
 plate and box). Image paths are relative to the CSV's folder.
 
 ```
-image,plate,x1,y1,x2,y2,layout,conditions,source,capture_day
-gate/2027-01-10/0001.jpg,MH12AB1234,412,610,588,660,one_row,blur;angle,gate,2027-01-10
+image,plate,x1,y1,x2,y2,layout,conditions,source,capture_day,group
+gate/2027-01-10/0001.jpg,MH12AB1234,412,610,588,660,one_row,blur;angle,gate,2027-01-10,
 ```
 
 | Column | Meaning |
@@ -31,6 +31,8 @@ gate/2027-01-10/0001.jpg,MH12AB1234,412,610,588,660,one_row,blur;angle,gate,2027
 | `conditions` | `;`-separated tags, e.g. `blur;angle;dirt;night` |
 | `source` | `gate`, `phone` or the public dataset's name |
 | `capture_day` | `YYYY-MM-DD` (the test set uses separate days) |
+| `layout` empty | Not labelled yet; read as `unknown` |
+| `group` | Optional. Images with the same group always go to the same split (e.g. augmented copies of one photo) |
 
 Tools: `eval/split.py` (plate-disjoint splits, locked test set) and `eval/run.py`
 (evaluation). See `eval/README.md`.
@@ -65,6 +67,15 @@ Notes:
 
 ## In use
 
+Convert everything in this table into one labels file (ACC-02):
+
+```powershell
+python eval/convert_public.py --public-dir data/public --out data/public/labels.csv
+```
+
+On 2026-12-20 this wrote 22,050 rows for 20,760 images: 1,451 Bapatla images with plate text
+(15 tagged `text_unverified`) and 19,309 NPDS images with boxes (3,354 groups).
+
 | Dataset | Folder | Licence | Downloaded on | Attribution |
 |---|---|---|---|---|
 | NPDS v1, IURS ([Mendeley](https://data.mendeley.com/datasets/sxrnr7hwtk/1), DOI 10.17632/sxrnr7hwtk.1; Roboflow export of [NPDS-v2](https://universe.roboflow.com/number-plate-gfzbb/npds-xzkhu)) | `public/mendeley_npds_sxrnr7hwtk/raw/` | CC BY 4.0 | 2026-12-20 (inner zip SHA-256 `ae6f99cf...b240fca`, matches Mendeley) | Credit the IURS NPDS dataset and its DOI in the report |
@@ -81,6 +92,11 @@ Notes:
   train as augmented copies. Ignore that split. Re-split by original photo, and never use it for
   `test_locked/`.
 - Labels are plate boxes only (one class, `Number-Plate`); no plate text.
+- Some photos with two vehicles have a box on only one plate. Expect some "false positives"
+  that are really unlabelled plates when you evaluate a detector on it.
+- The converter tags every NPDS row `greyscale;stretched`, adds `augmented` for `train/`, and
+  sets `group` to the original photo name. Some file names are shared by 2 or 3 different photos;
+  those are grouped together, which is safe (it only makes groups bigger).
 
 **Zenodo (Bapatla) warnings** (checked 2026-12-20):
 
