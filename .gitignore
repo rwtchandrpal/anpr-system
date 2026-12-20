@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Data, models and runtime files (never commit plate images or weights)
+data/*
+!data/README.md
+media/
+models/
+runs/
+*.pt
+*.onnx
+*.engine
+*.xml
+*.bin
+*.mp4
+*.avi
+*.mkv
+
+# Third-party study material: not ours to redistribute in a public repo
+docs/study/AUTOMATICNUMBERPLATERECOGNITIONSYSTEMFORVEHICLE.pdf
+docs/study/b.e-ece-19-23-batchno-37.pdf
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.tsbuildinfo

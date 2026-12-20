@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "anpr-core"
+version = "0.1.0"
+description = "Indian number plate recognition pipeline: detection, OCR, grammar, voting."
+requires-python = ">=3.12"
+license = "AGPL-3.0-or-later"
+dependencies = [
+  "numpy>=1.26",
+  "opencv-python-headless>=4.10",
+]
+
+[project.optional-dependencies]
+# Heavy model dependencies, kept optional so CI and the API stay light.
+ml = [
+  "ultralytics>=8.3",
+  "onnxruntime>=1.19",
+]
+dev = ["pytest>=8"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/anpr_core"]

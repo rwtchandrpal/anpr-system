@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "gate-worker"
+version = "0.1.0"
+description = "Inference worker: reads camera/video, runs the pipeline, posts entries to the API."
+requires-python = ">=3.12"
+license = "AGPL-3.0-or-later"
+dependencies = [
+  "anpr-core",
+  "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+gate-worker = "gate_worker.main:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gate_worker"]

@@ -1,0 +1,6 @@
+# Installs all Python packages in editable mode plus dev tools.
+-e ./core[dev]
+-e ./backend[dev]
+-e ./worker[dev]
+ruff>=0.8
+pytest>=8

@@ -1,0 +1,53 @@
+# Gate Vehicle Entry System
+
+Reads number plates at the college entry gate, checks them against the registered vehicle list,
+and shows the guard **Allow** or **Check**. Every entry is saved for search and reports.
+The system advises; the guard decides.
+
+See the [PRD](docs/PRD.md) for scope, requirements and milestones, and [architecture.md](docs/architecture.md) for the system design.
+
+## Repository layout
+
+| Path | What |
+|---|---|
+| `core/` | `anpr_core`: recognition pipeline (detection, OCR, Indian plate grammar, voting) |
+| `backend/` | `gate_api`: FastAPI backend (auth, registry, entries, reports) |
+| `worker/` | `gate_worker`: reads camera/video, runs the pipeline, posts entries |
+| `frontend/` | React + Vite + TypeScript app (guard screen, admin dashboard) |
+| `ml/` | Training configs, notebooks and scripts |
+| `eval/` | Evaluation scripts and results |
+| `data/` | Local datasets (git-ignored) |
+| `docs/` | PRD and study material |
+| `research_notes/`, `reports/` | Background research |
+
+## Getting started
+
+Requirements: Python 3.12, Node 22+, Docker.
+
+```powershell
+Copy-Item .env.example .env
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+pytest
+```
+
+Run the database and API:
+
+```powershell
+docker compose up --build
+```
+
+Run the frontend (proxies `/api` to `localhost:8000`):
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Model dependencies (Ultralytics, ONNX Runtime) are optional: `pip install -e "./core[ml]"`.
+
+## Licence
+
+AGPL-3.0-or-later (required by Ultralytics YOLO).
