@@ -42,7 +42,17 @@ Design background: [architecture §10](architecture.md#10-security-and-privacy).
 - [ ] **Debug off.** The API runs from Docker (`uvicorn` without `--reload`), not `npm run dev`
   or a reload server. Check with `docker compose ps` and open `https://<gate-laptop>/api/docs`:
   it must show "Not Found".
-- [ ] **HTTPS on.** The guard screen opens over `https://` (Caddy `tls internal`, task VID-21).
+- [x] **HTTPS through Caddy** with security headers; HTTP redirects to HTTPS; the API trusts
+  `X-Forwarded-For` only from Caddy. Tests: `test_client_ip_behind_proxy`.
+- [ ] **HTTPS on every browser machine.** Caddy's root certificate is trusted on the guard laptop
+  and each admin PC (docs/deployment.md step 4, "Trust the HTTPS certificate"), and the guard screen opens over `https://`
+  with no warning.
+- [ ] **Login limit with one shared address understood.** With Docker Desktop on Windows, the
+  guard laptop and every LAN browser reach the API from the same Docker address, so the
+  per-IP limit (20 failures in 15 min) is shared: someone failing on purpose can block all
+  logins for 15 minutes. Sessions last 12 h, so a logged-in guard screen keeps working. If
+  this matters, lower the risk by keeping admin PCs off the gate network, or raise
+  `LOGIN_MAX_FAILURES_PER_IP`. Check the audit log's IP column on the real laptop.
 - [ ] **Database not exposed.** Postgres listens only inside Docker or on `127.0.0.1`, not on the
   LAN.
 - [ ] **Screen lock** on the guard laptop when unattended; Windows updates on.

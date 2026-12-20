@@ -53,6 +53,11 @@ docker compose up --build -d
 Check `http://localhost:8000/api/health`: it should say `"status": "ok"` with the models
 loaded. Without the models the API still runs, but photo recognition answers 503.
 
+This also starts **Caddy** on `https://localhost` (ports 80 and 443), serving the built
+frontend from `frontend/dist` (run `npm run build` in `frontend/` first) and proxying `/api`.
+Its certificate comes from Caddy's own authority, so browsers warn until you trust it (see
+[docs/deployment.md](docs/deployment.md)). For development the Vite server below is simpler.
+
 **4. Create the first admin** (asks for a password):
 
 ```powershell

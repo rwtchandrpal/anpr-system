@@ -5,6 +5,7 @@ Every API route must depend on ``current_user`` or ``require_admin`` unless it i
 """
 
 import hashlib
+import ipaddress
 import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
@@ -133,5 +134,35 @@ def require_worker(request: Request) -> None:
 WorkerAuth = Depends(require_worker)
 
 
+def _trusted(ip: str) -> bool:
+    try:
+        addr = ipaddress.ip_address(ip.strip())
+    except ValueError:
+        return False
+    for net in settings.trusted_proxies.split(","):
+        if net.strip():
+            try:
+                if addr in ipaddress.ip_network(net.strip(), strict=False):
+                    return True
+            except ValueError:
+                continue
+    return False
+
+
 def client_ip(request: Request) -> str | None:
-    return request.client.host if request.client else None
+    """The user's address, for audit rows and the login limit.
+
+    Behind a trusted proxy the address comes from X-Forwarded-For: the right-most entry that is
+    not itself a trusted proxy (entries further left can be forged by the client).
+    """
+    peer = request.client.host if request.client else None
+    if peer is None or not _trusted(peer):
+        return peer
+    hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+    for hop in reversed(hops):
+        if not _trusted(hop):
+            try:
+                return str(ipaddress.ip_address(hop))
+            except ValueError:
+                return peer
+    return peer

@@ -1,0 +1,44 @@
+# Caddy in front of the gate app (VID-21, architecture §11).
+# HTTPS with Caddy's own local certificate authority ("tls internal"): browsers on other
+# machines must trust its root certificate once (see docs/deployment.md).
+# GATE_HOSTS: the names and IPs people type, e.g. "localhost, 192.168.1.20, gate.local".
+
+{
+	# No automatic HTTPS certificates from the internet; this runs on the college LAN.
+	local_certs
+}
+
+{$GATE_HOSTS:localhost} {
+	tls internal
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Permissions-Policy "geolocation=(), microphone=()"
+		# MUI writes inline styles; everything else comes from this server only.
+		Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+		-Server
+	}
+
+	# API, including the SSE stream: Caddy streams text/event-stream without buffering.
+	handle /api/* {
+		reverse_proxy api:8000 {
+			# The live stream stays open; don't cut it.
+			transport http {
+				read_timeout 0
+			}
+		}
+	}
+
+	# Built frontend (npm run build -> frontend/dist). Unknown paths go to the app (/guard ...).
+	handle {
+		root * /srv
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		header /index.html Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

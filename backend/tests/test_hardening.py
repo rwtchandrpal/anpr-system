@@ -145,3 +145,30 @@ def test_unexpected_error_gives_plain_500_without_trace():
     assert res.status_code == 500
     assert res.json() == {"detail": "Internal error"}
     assert "secret" not in res.text and "Traceback" not in res.text
+
+
+class _Req:
+    def __init__(self, peer, xff=None):
+        self.client = type("C", (), {"host": peer})() if peer else None
+        self.headers = {"x-forwarded-for": xff} if xff else {}
+
+
+@pytest.mark.parametrize(
+    ("trusted", "peer", "xff", "expected"),
+    [
+        ("", "10.0.0.5", "1.2.3.4", "10.0.0.5"),  # no proxy trusted: header ignored
+        ("172.30.0.10", "10.0.0.5", "1.2.3.4", "10.0.0.5"),  # header from a stranger ignored
+        ("172.30.0.10", "172.30.0.10", "192.168.1.7", "192.168.1.7"),
+        # A client can put anything on the left; take the right-most untrusted hop.
+        ("172.30.0.10", "172.30.0.10", "6.6.6.6, 192.168.1.7", "192.168.1.7"),
+        ("172.30.0.0/24", "172.30.0.10", "192.168.1.7, 172.30.0.3", "192.168.1.7"),
+        ("172.30.0.10", "172.30.0.10", None, "172.30.0.10"),
+        ("172.30.0.10", "172.30.0.10", "not-an-ip", "172.30.0.10"),
+        ("172.30.0.10", None, "1.2.3.4", None),
+    ],
+)
+def test_client_ip_behind_proxy(monkeypatch, trusted, peer, xff, expected):
+    from gate_api import security
+
+    monkeypatch.setattr(settings, "trusted_proxies", trusted)
+    assert security.client_ip(_Req(peer, xff)) == expected

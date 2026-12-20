@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     login_max_failures_per_ip: int = 20
     login_window_minutes: int = 15
 
+    # Reverse proxies (Caddy) whose X-Forwarded-For is believed: comma-separated IPs or CIDRs.
+    # Empty: the connecting address is the client (development without Caddy).
+    trusted_proxies: str = ""
+
     # Swagger UI and the OpenAPI schema at /api/docs. Off unless turned on (PIL-05).
     api_docs: bool = False
 

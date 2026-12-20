@@ -560,7 +560,8 @@ Guard screen rules (PRD §7): readable from ~1 m, colour **plus** text/icon, one
 | CSRF | SameSite=Strict + `Origin` header check on state-changing requests |
 | Authorisation | Role checked server-side on every route (deny by default: only `security.PUBLIC_ROUTES` skip the login check, and a test enforces it); guards can only list today's entries |
 | Worker auth | Long random `WORKER_TOKEN` in `.env`, sent as a bearer header (at least 24 characters, compared in constant time; unset or placeholder rejects every worker call); only `/worker/*` routes accept it, and they accept nothing else |
-| Transport | HTTPS via Caddy `tls internal` on the LAN, including the guard laptop |
+| Transport | HTTPS via Caddy `tls internal` on the LAN, including the guard laptop (`deploy/Caddyfile`); HTTP redirects to HTTPS. Caddy adds `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and a same-origin Content-Security-Policy. Each browser machine trusts Caddy's root certificate once |
+| Client IP | The API believes `X-Forwarded-For` only from `TRUSTED_PROXIES` (Caddy's fixed address `172.30.0.10` on the Compose network) and takes the right-most untrusted hop. Docker Desktop on Windows hides LAN clients behind its gateway address, so on the pilot laptop all remote browsers share one IP for the login limit and audit rows; the per-username limit still applies |
 | Input | Pydantic validation; ORM queries only; uploads limited to JPEG/PNG, a size cap and a pixel cap (read from the header before decoding, `MAX_IMAGE_MEGAPIXELS`); OCR text validated before storage |
 | Images | `media/crops/YYYY/MM/DD/<uuid>.jpg`, outside the frontend's static folder; served only via `/entries/{id}/crop`, each view audited |
 | Retention | A job every 6 h deletes crop and context images older than `image_retention_days` and clears their paths; entry text stays |
@@ -590,7 +591,7 @@ flowchart TB
     CD --> API --> PG
 ```
 
-- **Database, API and Caddy run in Docker Compose.** The **worker runs natively**, because Docker Desktop on Windows cannot pass a USB webcam into a container and native OpenVINO is simpler. With an RTSP IP camera the worker could also run in Docker.
+- **Database, API and Caddy run in Docker Compose.** Caddy (`caddy:2`, `deploy/Caddyfile`) serves the built frontend (`frontend/dist`, mounted read-only), proxies `/api` with no read timeout so the SSE stream stays open, and keeps its local CA in the `caddy_data` volume. `GATE_HOSTS` lists the names and IPs it answers for. The **worker runs natively**, because Docker Desktop on Windows cannot pass a USB webcam into a container and native OpenVINO is simpler. With an RTSP IP camera the worker could also run in Docker.
 - The API container also loads `anpr_core` for single-photo mode; models are mounted read-only from `models/`.
 - Ports: Postgres and the API bind to `127.0.0.1` only; other machines reach the app through Caddy over HTTPS. The db and api containers have `restart: unless-stopped`.
 - `scripts/setup-gate-laptop.ps1` (run once as Administrator; `-WhatIf` to preview, `-Uninstall` to remove) registers scheduled tasks: the worker at logon (restarted every minute if it stops), the guard screen in Edge kiosk mode at logon, and the nightly backup; it also turns off sleep on mains power and syncs the clock.
