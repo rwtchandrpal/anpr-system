@@ -47,6 +47,8 @@ class WorkerSettings:
     min_quality: float = 0.25
     emit_after_seconds: float = 1.5
     queue_max: int = 500
+    ort_threads: int | None = None
+    """ONNX Runtime threads per model; None lets it pick (one per physical core)."""
     heartbeat_seconds: float = 5.0
     realtime: bool = True
     """For video files: play at the file's frame rate (like a camera). False = as fast as
@@ -73,4 +75,5 @@ class WorkerSettings:
             min_quality=float(get("MIN_CROP_QUALITY", "0.25")),
             emit_after_seconds=float(get("EMIT_AFTER_SECONDS", "1.5")),
             queue_max=int(get("WORKER_QUEUE_MAX", "500")),
+            ort_threads=int(get("ORT_THREADS", "0")) or None,
         )

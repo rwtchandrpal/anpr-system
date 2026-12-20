@@ -97,6 +97,12 @@ gate-worker --source data/videos/gate.mp4            # a video file, played in r
 gate-worker --source data/videos/gate.mp4 --no-realtime   # every frame, as fast as possible
 ```
 
+To measure speed on a video without the API (per-stage times, processed frames/s):
+
+```powershell
+gate-bench --source data/videos/gate.mp4 --threads 2
+```
+
 New entries appear on open guard screens at once (Server-Sent Events). The camera shows as
 offline when the worker stops sending heartbeats for 15 s.
 

@@ -617,7 +617,7 @@ Step-by-step: [deployment.md](deployment.md). Checks before the pilot: [security
 | `LOGIN_MAX_FAILURES`, `LOGIN_MAX_FAILURES_PER_IP`, `LOGIN_WINDOW_MINUTES` | api | Login rate limit |
 | `API_DOCS` | api | Swagger at `/api/docs` (off by default) |
 | `COOKIE_SECURE`, `SESSION_IDLE_HOURS`, `SESSION_MAX_DAYS` | api | Sessions |
-| `API_URL`, `CAMERA_SOURCE`, `CAMERA_ID`, `CAMERA_NAME`, `DETECT_EVERY_N`, `ROI`, `BEST_K`, `MIN_CROP_QUALITY`, `EMIT_AFTER_SECONDS`, `WORKER_QUEUE_MAX` | worker | Capture and processing |
+| `API_URL`, `CAMERA_SOURCE`, `CAMERA_ID`, `CAMERA_NAME`, `DETECT_EVERY_N`, `ROI`, `BEST_K`, `MIN_CROP_QUALITY`, `EMIT_AFTER_SECONDS`, `WORKER_QUEUE_MAX`, `ORT_THREADS` | worker | Capture and processing |
 
 ## 12. Performance budget
 
@@ -634,6 +634,19 @@ Target: Allow/Check on screen ≤ 2 s after the plate is readable; ≥ 5 process
 | API: decide + DB insert + SSE | ≤ 50 ms |
 
 If detection is too slow: smaller input size, INT8 quantisation, larger `DETECT_EVERY_N`, tighter ROI. Each entry records `latency_ms` per stage, so the latency study (PRD E-6) comes from real data.
+
+**Measuring.** `gate-bench --source video.mp4 [--every N] [--threads T] [--repeat R] [--json]` runs the real worker loop (detect, track, crop buffer, OCR, vote, grammar, JPEG) on a file as fast as possible with no API, and prints processed frames/s and p50/p95/max per stage. Decoding is timed apart because the live worker decodes in its own thread. The live worker logs the median of each stage with every heartbeat (`processed 8.3 fps ... (median detect 24 ms, track 0 ms, read 9 ms)`). ONNX Runtime threads per model come from `ORT_THREADS`; sessions use full graph optimisation.
+
+**Results (VID-18, 2026-12-20)**: Intel Core i5-10300H (4 cores, 8 threads), ONNX Runtime 1.32 CPU, `det-oim-yolov9t384-v1` + `ocr-fpo-cctxs-v2`, synthetic 1280×720 25 fps video with 10 cars, detection on every frame, FP32:
+
+| `ORT_THREADS` | Processed fps | Detect p50 / p95 (ms) | Read one vehicle p50 (ms) |
+|---|---|---|---|
+| 1 | 24.8 | 38 / 51 | 12 |
+| 2 | 34.0 | 25 / 46 | 8 |
+| 4 | 36.9 | 26 / 35 | 9 |
+| default | 29.2 | 21 / 79 | 10 |
+
+Decode p50 3 ms; tracking under 1 ms. Detection is the bottleneck. The 5 fps target is met about 5–7 times over even on one thread, so with the default `DETECT_EVERY_N=3` a 25 fps camera needs about 8 detections/s, roughly a fifth of one core. Recommended: `ORT_THREADS=2` (near-best speed, leaves cores for the camera reader, Docker and the browser; the default thread count had the worst tail latency). **INT8 and OpenVINO were not adopted**: not needed for speed on this class of laptop, and INT8 must first show it holds accuracy on the locked test set (needs ACC-01/02 data and the `onnx` package). Revisit for weaker hardware (STR-05). Re-run `gate-bench` on the real gate video once recorded (VID-19), since real frames have more clutter than the synthetic scene.
 
 ## 13. Failure handling
 

@@ -28,7 +28,9 @@ def load_manifest(model_dir: str | Path) -> dict[str, Any]:
     return manifest
 
 
-def load_pipeline(model_dir: str | Path) -> Pipeline:
+def load_pipeline(model_dir: str | Path, threads: int | None = None) -> Pipeline:
+    """Load the detector and recogniser named in the manifest. ``threads``: ONNX Runtime
+    intra-op threads per model (None: its default)."""
     manifest = load_manifest(model_dir)
     root = Path(model_dir)
     det, rec = manifest["detector"], manifest["recognizer"]
@@ -42,6 +44,7 @@ def load_pipeline(model_dir: str | Path) -> Pipeline:
         version=det["version"],
         input_size=int(det["input_size"]),
         score_threshold=float(det.get("score_threshold", 0.25)),
+        threads=threads,
     )
 
     if rec.get("type") != "fast_plate_ocr":
@@ -51,5 +54,7 @@ def load_pipeline(model_dir: str | Path) -> Pipeline:
     options = {
         k: v for k, v in rec.items() if k not in ("file", "version", "name", "type", "sha256")
     }
-    recognizer = FastPlateOcrRecognizer(root / rec["file"], version=rec["version"], **options)
+    recognizer = FastPlateOcrRecognizer(
+        root / rec["file"], version=rec["version"], threads=threads, **options
+    )
     return Pipeline(detector, recognizer)

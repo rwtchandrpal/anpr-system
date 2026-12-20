@@ -10,6 +10,7 @@ is still posted (empty read) so the guard sees a Check.
 
 import argparse
 import logging
+import statistics
 import threading
 import time
 import uuid
@@ -63,6 +64,8 @@ class Worker:
         self.last_seq = -(10**9)
         self.processed = 0
         self.detect_ms = 0.0
+        # Per-stage times (ms) since the last take_timings(), for the log and gate-bench.
+        self.timings: dict[str, list[float]] = {"detect": [], "track": [], "read": []}
 
     def due(self, frame: Frame) -> bool:
         return frame.seq - self.last_seq >= self.settings.detect_every_n
@@ -78,6 +81,8 @@ class Worker:
         t = time.perf_counter()
         found = self.pipeline.detector.detect(image[y1:y2, x1:x2])
         self.detect_ms = round((time.perf_counter() - t) * 1000, 2)
+        self.timings["detect"].append(self.detect_ms)
+        t = time.perf_counter()
         boxes = [
             PlateBox((b.xyxy[0] + x1, b.xyxy[1] + y1, b.xyxy[2] + x1, b.xyxy[3] + y1), b.score)
             for b in found
@@ -90,6 +95,7 @@ class Worker:
             quality = crop_quality(crop, box.score)
             self.buffers.add(track.id, Crop(quality, frame.seq, crop, box), now, wall)
         ready = self.buffers.ready(now, {t.id for t in ended})
+        self.timings["track"].append((time.perf_counter() - t) * 1000)
         for buf in ready:
             self.emit(buf)
         return len(ready)
@@ -101,7 +107,14 @@ class Worker:
             self.emit(buf)
         return len(ready)
 
+    def take_timings(self) -> dict[str, list[float]]:
+        """Stage times since the last call, and start counting afresh."""
+        taken = self.timings
+        self.timings = {k: [] for k in taken}
+        return taken
+
     def emit(self, buf: TrackBuffer) -> None:
+        t = time.perf_counter()
         crops = [c.image for c in buf.crops]
         try:
             read = self.pipeline.read_track(crops, [c.box for c in buf.crops])
@@ -109,7 +122,9 @@ class Worker:
             log.exception("Reading track %s failed", buf.track_id)
             read = None
         payload = self.payload(buf, read)
-        self.submit(payload, encode_jpeg(read.crop if read else crops[0]))
+        jpeg = encode_jpeg(read.crop if read else crops[0])
+        self.timings["read"].append((time.perf_counter() - t) * 1000)
+        self.submit(payload, jpeg)
         log.info(
             "track %s -> %s (conf %.2f, %d reads)",
             buf.track_id,
@@ -173,7 +188,18 @@ def _heartbeats(client: ApiClient, reader: LatestFrameReader, worker: Worker, st
         now = time.monotonic()
         fps = (worker.processed - last_count) / (now - last_t)
         last_count, last_t = worker.processed, now
-        log.info("processed %.1f fps, queue %d, sent %d", fps, len(client.queue), client.sent)
+        stages = ", ".join(
+            f"{name} {statistics.median(ms):.0f} ms"
+            for name, ms in worker.take_timings().items()
+            if ms
+        )
+        log.info(
+            "processed %.1f fps, queue %d, sent %d%s",
+            fps,
+            len(client.queue),
+            client.sent,
+            f" (median {stages})" if stages else "",
+        )
         if reader.connected:  # no heartbeat while the camera is down → shows offline
             client.heartbeat(
                 {
@@ -205,7 +231,7 @@ def main(argv: list[str] | None = None) -> int:
 
     from anpr_core.models import load_pipeline
 
-    pipeline = load_pipeline(settings.model_dir)
+    pipeline = load_pipeline(settings.model_dir, threads=settings.ort_threads)
     reader = LatestFrameReader(settings.video_source, realtime=not args.no_realtime).start()
     client = ApiClient(settings.api_url, settings.worker_token, queue_max=settings.queue_max)
     client.start()

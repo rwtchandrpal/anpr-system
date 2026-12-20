@@ -18,6 +18,7 @@ dev = ["pytest>=8"]
 
 [project.scripts]
 gate-worker = "gate_worker.main:main"
+gate-bench = "gate_worker.bench:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/gate_worker"]

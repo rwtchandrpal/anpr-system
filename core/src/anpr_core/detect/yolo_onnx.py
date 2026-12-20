@@ -10,6 +10,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from anpr_core.onnx_session import make_session
 from anpr_core.types import PlateBox
 
 PAD_COLOR = (114, 114, 114)
@@ -75,15 +76,12 @@ class YoloV9OnnxDetector:
         input_size: int,
         score_threshold: float = 0.25,
         providers: list[str] | None = None,
+        threads: int | None = None,
     ) -> None:
-        import onnxruntime as ort  # optional dependency: anpr-core[onnx]
-
         self.version = version
         self.input_size = input_size
         self.score_threshold = score_threshold
-        self._session = ort.InferenceSession(
-            str(model_path), providers=providers or ["CPUExecutionProvider"]
-        )
+        self._session = make_session(model_path, providers, threads)
         self._input = self._session.get_inputs()[0].name
 
     def detect(self, image: np.ndarray) -> list[PlateBox]:

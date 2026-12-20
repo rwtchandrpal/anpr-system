@@ -10,6 +10,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from anpr_core.onnx_session import make_session
 from anpr_core.types import TextRead
 
 
@@ -67,19 +68,16 @@ class FastPlateOcrRecognizer:
         img_width: int,
         image_color_mode: str = "rgb",
         providers: list[str] | None = None,
+        threads: int | None = None,
         **_: object,
     ) -> None:
-        import onnxruntime as ort  # optional dependency: anpr-core[onnx]
-
         self.version = version
         self.alphabet = alphabet
         self.pad_char = pad_char
         self.slots = max_plate_slots
         self.size = (img_height, img_width)
         self.color_mode = image_color_mode
-        self._session = ort.InferenceSession(
-            str(model_path), providers=providers or ["CPUExecutionProvider"]
-        )
+        self._session = make_session(model_path, providers, threads)
         self._input = self._session.get_inputs()[0].name
         names = [o.name for o in self._session.get_outputs()]
         self._output = "plate" if "plate" in names else names[0]
