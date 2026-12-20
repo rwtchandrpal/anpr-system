@@ -249,3 +249,23 @@ def test_text_only_images_are_left_out_of_detection(tmp_path: Path):
     result = run.evaluate([label], tmp_path, Pipeline(), 0.8)
     assert result["detection"]["images"] == 0
     assert result["end_to_end"]["n"] == 1
+
+
+def test_ocr_baseline_helpers_join_rows_in_reading_order():
+    from ocr_baselines import combine, order_lines
+
+    def quad(x1, y1, x2, y2):
+        return [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
+
+    found = [
+        (quad(60, 52, 120, 90), "1234", 0.7),  # bottom row, right piece
+        (quad(0, 2, 100, 40), "MH12", 0.9),  # top row
+        (quad(0, 50, 55, 88), "ab", 0.8),  # bottom row, left piece, slightly higher
+    ]
+    lines = order_lines(found)
+    assert [t for t, _ in lines] == ["MH12", "ab", "1234"]
+    read = combine(lines)
+    assert read.text == "MH12AB1234"
+    assert read.confidence == 0.7
+    assert len(read.char_confidences) == len(read.text)
+    assert combine([(" -", 0.9)]).text == ""

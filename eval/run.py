@@ -2,7 +2,8 @@
 
     python eval/run.py --labels data/test_locked/labels.csv --models models \
         [--threshold 0.80] [--name baseline] [--out eval/results] \
-        [--image-root data/public] [--source zenodo_bapatla] [--exclude-conditions augmented]
+        [--image-root data/public] [--source zenodo_bapatla] [--exclude-conditions augmented] \
+        [--recognizer easyocr|paddle|tesseract]
 
 Reports (PRD E-3, E-5, E-6):
 - detection precision / recall / AP@0.5 (IoU 0.5), on images whose plates all have boxes
@@ -12,6 +13,9 @@ Reports (PRD E-3, E-5, E-6):
 - three-way outcome (accepted-correct / accepted-wrong / rejected) at the threshold;
 - per-stage latency (mean and p95);
 - the same end-to-end numbers per slice (layout, conditions).
+
+``--recognizer`` swaps the manifest's OCR for an off-the-shelf engine from
+``ocr_baselines.py`` (zero-shot baselines, ACC-05); the detector and grammar stay the same.
 
 Uses ``anpr_core`` directly, so the numbers come from the same code as the app (D3).
 Results go to ``<out>/<name>.json`` and ``<out>/<name>.md``. The locked test set is for
@@ -198,12 +202,24 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--exclude-conditions", default="", help="skip images with any of these ;-separated tags"
     )
+    parser.add_argument(
+        "--recognizer",
+        default="",
+        choices=["", "easyocr", "paddle", "tesseract"],
+        help="use an off-the-shelf OCR engine instead of the manifest's (baselines)",
+    )
     parser.add_argument("--limit", type=int, default=0, help="only the first N images (smoke runs)")
     args = parser.parse_args(argv)
 
     from anpr_core.models import load_pipeline
 
     pipeline = load_pipeline(args.models)
+    if args.recognizer:
+        from dataclasses import replace
+
+        from ocr_baselines import RECOGNIZERS
+
+        pipeline = replace(pipeline, recognizer=RECOGNIZERS[args.recognizer]())
     images = select(
         read_images(args.labels), args.source, set(filter(None, args.exclude_conditions.split(";")))
     )
