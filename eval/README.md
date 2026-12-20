@@ -26,6 +26,8 @@ python eval/split.py --verify data/test_locked
 - The test set is our own **gate** images from separate days. No plate is in two splits
   (images linked by a shared plate stay together; train/val images showing a test plate are
   dropped). Images with the same `group` value also stay together.
+- Without `--test-days` it writes only `train.csv` and `val.csv`. Use this for public data:
+  `python eval/split.py --labels data/public/labels.csv --out data/splits/public`.
 - `--lock` writes `MANIFEST.json` with SHA-256 hashes of the labels and every image. A locked
   set is never replaced, and is **never used for training or tuning**.
 
@@ -35,8 +37,22 @@ python eval/split.py --verify data/test_locked
 python eval/run.py --labels data/test_locked/labels.csv --models models --name baseline-pretrained
 ```
 
+Options: `--image-root` (when the labels file is not next to the images, e.g. a split file),
+`--source <name>` (one dataset), `--exclude-conditions augmented` (`;`-separated tags to
+skip), `--limit N` (smoke runs). Images whose plates have text but no box are left out of the
+detection numbers.
+
 Writes `eval/results/<name>.json` and `<name>.md`: detection P/R/AP@0.5, OCR exact match
 and CER on ground-truth crops, end-to-end exact match (raw and with grammar), the three-way
 outcome at the threshold (accepted-correct / **accepted-wrong** / rejected), per-stage
 latency, and per-slice exact match (layout, conditions). Result files hold numbers only, no
 images, so they can be committed.
+
+## Public-data baselines (ACC-05)
+
+```powershell
+python eval/run.py --labels data/splits/public/val.csv --image-root data/public --source zenodo_bapatla --name baseline-pretrained-bapatla-val
+python eval/run.py --labels data/splits/public/val.csv --image-root data/public --source npds --exclude-conditions augmented --name baseline-pretrained-npds-val
+```
+
+Results and findings: [results/README.md](results/README.md).

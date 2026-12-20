@@ -1,10 +1,12 @@
 """Evaluation harness (ACC-04): run the real pipeline on a labelled set and report tables.
 
     python eval/run.py --labels data/test_locked/labels.csv --models models \
-        [--threshold 0.80] [--name baseline] [--out eval/results]
+        [--threshold 0.80] [--name baseline] [--out eval/results] \
+        [--image-root data/public] [--source zenodo_bapatla] [--exclude-conditions augmented]
 
 Reports (PRD E-3, E-5, E-6):
-- detection precision / recall / AP@0.5 (IoU 0.5);
+- detection precision / recall / AP@0.5 (IoU 0.5), on images whose plates all have boxes
+  (an image with plate text but no box, e.g. a text-only public set, is skipped here);
 - OCR exact match and CER on ground-truth crops (isolates the recogniser);
 - end-to-end exact match on detector crops, raw and with grammar correction;
 - three-way outcome (accepted-correct / accepted-wrong / rejected) at the threshold;
@@ -36,12 +38,22 @@ from metrics import (
 )
 
 
+def select(images: list[ImageLabel], source: str, exclude: set[str]) -> list[ImageLabel]:
+    """Keep images from ``source`` (if given) with none of the ``exclude`` condition tags."""
+    return [
+        label
+        for label in images
+        if (not source or label.source == source)
+        and not any(exclude & set(p.conditions) for p in label.plates)
+    ]
+
+
 def evaluate(images: list[ImageLabel], root: Path, pipeline, threshold: float) -> dict:
     from anpr_core.grammar import correct, normalize, normalize_with_confidences
     from anpr_core.pipeline import crop_box
     from anpr_core.types import PlateBox
 
-    all_matches, n_truth = [], 0
+    all_matches, n_truth, n_det_images = [], 0, 0
     gt_crop_preds, gt_crop_truths = [], []
     e2e_raw, e2e_fixed, e2e_truths, e2e_reads = [], [], [], []
     slices: dict[str, list[tuple[str, str]]] = defaultdict(list)
@@ -51,10 +63,14 @@ def evaluate(images: list[ImageLabel], root: Path, pipeline, threshold: float) -
         image = cv2.imread(str(root / label.image))
         if image is None:
             raise FileNotFoundError(root / label.image)
-        truth_boxes = [p.box for p in label.plates if p.box]
-        n_truth += len(truth_boxes)
-        boxes = pipeline.detector.detect(image)
-        all_matches += match_boxes([(b.xyxy, b.score) for b in boxes], truth_boxes)
+        # Detection: skip images with a plate that has text but no box (box not labelled),
+        # or every detection there would count as a false positive.
+        if all(p.box or not p.plate for p in label.plates):
+            truth_boxes = [p.box for p in label.plates if p.box]
+            n_truth += len(truth_boxes)
+            n_det_images += 1
+            boxes = pipeline.detector.detect(image)
+            all_matches += match_boxes([(b.xyxy, b.score) for b in boxes], truth_boxes)
 
         # OCR on ground-truth crops.
         readable = [p for p in label.plates if p.box and p.plate]
@@ -89,6 +105,7 @@ def evaluate(images: list[ImageLabel], root: Path, pipeline, threshold: float) -
     return {
         "images": len(images),
         "detection": {
+            "images": n_det_images,
             "precision": det.precision,
             "recall": det.recall,
             "ap50": det.ap50,
@@ -140,11 +157,13 @@ def to_markdown(name: str, result: dict) -> str:
         f"# Evaluation: {name}",
         "",
         f"Models: `{result['model_version']}` · labels: `{result['labels']}` · "
-        f"images: {result['images']} · run: {result['run_at']}",
+        f"filters: `{result.get('filters', {})}` · images: {result['images']} · "
+        f"run: {result['run_at']}",
         "",
         "| Metric | Value |",
         "|---|---|",
-        f"| Detection precision / recall | {d['precision']:.3f} / {d['recall']:.3f} |",
+        f"| Detection precision / recall (images={d['images']}) | "
+        f"{d['precision']:.3f} / {d['recall']:.3f} |",
         f"| Detection AP@0.5 | {d['ap50']:.3f} |",
         f"| OCR exact match on true crops (n={o['n']}) | {o['exact_match']:.3f} |",
         f"| OCR CER on true crops | {o['cer']:.3f} |",
@@ -172,15 +191,33 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--threshold", type=float, default=0.80)
     parser.add_argument("--name", default="run")
     parser.add_argument("--out", type=Path, default=Path("eval/results"))
+    parser.add_argument(
+        "--image-root", type=Path, help="folder image paths are relative to (default: labels')"
+    )
+    parser.add_argument("--source", default="", help="only images from this source")
+    parser.add_argument(
+        "--exclude-conditions", default="", help="skip images with any of these ;-separated tags"
+    )
+    parser.add_argument("--limit", type=int, default=0, help="only the first N images (smoke runs)")
     args = parser.parse_args(argv)
 
     from anpr_core.models import load_pipeline
 
     pipeline = load_pipeline(args.models)
-    result = evaluate(read_images(args.labels), args.labels.parent, pipeline, args.threshold)
+    images = select(
+        read_images(args.labels), args.source, set(filter(None, args.exclude_conditions.split(";")))
+    )
+    if args.limit:
+        images = images[: args.limit]
+    result = evaluate(images, args.image_root or args.labels.parent, pipeline, args.threshold)
     result |= {
         "model_version": pipeline.model_version,
         "labels": str(args.labels),
+        "filters": {
+            "source": args.source,
+            "exclude_conditions": args.exclude_conditions,
+            "limit": args.limit,
+        },
         "run_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
     args.out.mkdir(parents=True, exist_ok=True)
@@ -189,6 +226,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     markdown = to_markdown(args.name, result)
     (args.out / f"{args.name}.md").write_text(markdown, encoding="utf-8")
+    if hasattr(sys.stdout, "reconfigure"):  # Windows consoles can't print τ in cp1252
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     print(markdown)
     return 0
 

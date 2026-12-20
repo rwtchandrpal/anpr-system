@@ -2,6 +2,7 @@
 
     python eval/split.py --labels data/labelled/labels.csv --out data/splits \
         --test-days 2027-01-20,2027-01-21 [--val-fraction 0.15] [--seed 7]
+    python eval/split.py --labels data/public/labels.csv --out data/splits/public
     python eval/split.py --lock data/splits/test.csv --locked-dir data/test_locked
     python eval/split.py --verify data/test_locked
 
@@ -10,6 +11,8 @@ Rules:
 - No plate appears in more than one split: images sharing a plate stay together, and any
   train/val image showing a test plate is dropped from train/val.
 - Images with the same ``group`` (e.g. augmented copies of one photo) also stay together.
+- Without ``--test-days`` it writes only train and val (e.g. for public data, which never
+  goes into the test set). Fine-tuning must not train on that val set: it holds the baselines.
 - ``--lock`` copies the test labels to the locked folder with a SHA-256 manifest of the
   labels and every image; ``--verify`` checks nothing changed. Never train or tune on it.
 """
@@ -46,9 +49,9 @@ def split(
         for name, rs in images.items()
         if rs[0]["source"] == "gate" and rs[0]["capture_day"] in test_days
     }
-    if not test_images:
+    if test_days and not test_images:
         raise SplitError("No gate images on the test days")
-    test_plates = set().union(*(_plates(images[n]) for n in test_images))
+    test_plates: set[str] = set().union(*(_plates(images[n]) for n in test_images))
 
     # Images (outside the test days) that show a test plate cannot be used anywhere.
     rest = [n for n in images if n not in test_images and not (_plates(images[n]) & test_plates)]
@@ -174,12 +177,13 @@ def main(argv: list[str] | None = None) -> int:
         root = args.image_root or args.lock.parent
         print(f"wrote {lock(args.lock, root, args.locked_dir)}")
         return 0
-    if not args.labels or not args.test_days:
-        parser.error("--labels and --test-days are required to split")
-    parts = split(
-        read_rows(args.labels), set(args.test_days.split(",")), args.val_fraction, args.seed
-    )
+    if not args.labels:
+        parser.error("--labels is required to split")
+    test_days = {d for d in args.test_days.split(",") if d}
+    parts = split(read_rows(args.labels), test_days, args.val_fraction, args.seed)
     for name, rows in parts.items():
+        if name == "test" and not test_days:
+            continue
         write_rows(args.out / f"{name}.csv", rows)
         images = len({r["image"] for r in rows})
         print(f"{name}: {images} images, {len(_plates(rows))} plates")

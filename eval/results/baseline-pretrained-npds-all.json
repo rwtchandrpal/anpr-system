@@ -1,0 +1,41 @@
+{
+  "images": 2415,
+  "detection": {
+    "images": 2415,
+    "precision": 0.8614406779661017,
+    "recall": 0.7822239322816468,
+    "ap50": 0.7621589814132774,
+    "tp": 2033,
+    "fp": 327,
+    "fn": 566
+  },
+  "ocr_on_gt_crops": {
+    "n": 0,
+    "exact_match": 0.0,
+    "cer": 0.0
+  },
+  "end_to_end": {
+    "n": 0,
+    "exact_match_raw": 0.0,
+    "exact_match_grammar": 0.0,
+    "cer_grammar": 0.0
+  },
+  "three_way": {
+    "threshold": 0.8,
+    "accepted_correct": 0,
+    "accepted_wrong": 0,
+    "rejected": 0,
+    "coverage": 0.0,
+    "accepted_accuracy": 1.0
+  },
+  "latency_ms": {},
+  "slices": {},
+  "model_version": "det-oim-yolov9t384-v1+ocr-fpo-cctxs-v2",
+  "labels": "data\\public\\labels.csv",
+  "filters": {
+    "source": "npds",
+    "exclude_conditions": "augmented",
+    "limit": 0
+  },
+  "run_at": "2026-12-20T17:45:02+00:00"
+}

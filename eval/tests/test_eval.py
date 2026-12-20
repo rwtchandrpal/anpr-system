@@ -193,3 +193,59 @@ def test_harness_end_to_end_on_synthetic_set(tmp_path: Path):
     result = (tmp_path / "out" / "t.json").read_text(encoding="utf-8")
     assert '"exact_match_grammar": 1.0' in result
     assert "Accepted correct" in (tmp_path / "out" / "t.md").read_text(encoding="utf-8")
+
+
+def test_split_without_test_days_gives_train_and_val_only():
+    rows = [_row(f"p{i}.jpg", f"AP0{i % 10}AB1234", "", source="public") for i in range(20)]
+    parts = split.split(rows, set(), val_fraction=0.25, seed=3)
+    assert parts["test"] == []
+    assert len(parts["train"]) + len(parts["val"]) == 20
+    assert parts["val"]
+    split.check_disjoint(parts)
+
+
+def test_split_with_test_days_but_no_gate_images_fails():
+    with pytest.raises(split.SplitError):
+        split.split([_row("a.jpg", "P1", "2027-01-20", source="phone")], {"2027-01-20"}, 0.2, 1)
+
+
+def test_select_filters_source_and_conditions(tmp_path: Path):
+    rows = [
+        _row("a.jpg", "P1", "", source="npds"),
+        _row("b.jpg", "P2", "", source="npds"),
+        _row("c.jpg", "P3", "", source="bapatla"),
+    ]
+    rows[1]["conditions"] = "greyscale;augmented"
+    labels = tmp_path / "labels.csv"
+    with labels.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=COLUMNS)
+        writer.writeheader()
+        writer.writerows(rows)
+    import run
+
+    images = read_images(labels)
+    assert [i.image for i in run.select(images, "npds", {"augmented"})] == ["a.jpg"]
+    assert [i.image for i in run.select(images, "", set())] == ["a.jpg", "b.jpg", "c.jpg"]
+
+
+def test_text_only_images_are_left_out_of_detection(tmp_path: Path):
+    import numpy as np
+
+    import run
+    from labels import ImageLabel, PlateLabel
+
+    class Detector:
+        def detect(self, image):
+            raise AssertionError("detector must not run for detection scoring here")
+
+    class Pipeline:
+        detector = Detector()
+
+        def read_plate(self, image):
+            return None
+
+    cv2.imwrite(str(tmp_path / "blank.png"), np.zeros((4, 4, 3), np.uint8))
+    label = ImageLabel("blank.png", "bapatla", "", [PlateLabel("AP01AB1234", None)])
+    result = run.evaluate([label], tmp_path, Pipeline(), 0.8)
+    assert result["detection"]["images"] == 0
+    assert result["end_to_end"]["n"] == 1
