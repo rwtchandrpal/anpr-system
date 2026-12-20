@@ -10,7 +10,7 @@ Model weights are not committed; record where each version is stored and its `mo
 
 ## Pretrained models (Phase 1 MVP)
 
-Download them with `python ml/scripts/get_models.py` (needs `pip install -e "./core[ml]"`).
+Download them with `python ml/scripts/get_models.py` (the models need `pip install -e "./core[onnx]"` to run).
 The script checks pinned SHA-256 hashes and writes `models/manifest.json`, which
 `anpr_core.models.load_pipeline` reads.
 

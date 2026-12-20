@@ -76,7 +76,7 @@ class YoloV9OnnxDetector:
         score_threshold: float = 0.25,
         providers: list[str] | None = None,
     ) -> None:
-        import onnxruntime as ort  # optional dependency: anpr-core[ml]
+        import onnxruntime as ort  # optional dependency: anpr-core[onnx]
 
         self.version = version
         self.input_size = input_size

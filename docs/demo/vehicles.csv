@@ -1,0 +1,5 @@
+plate,owner_name,category,department,valid_until,notes
+MH12AB1234,Demo Staff One,staff,CSE,,Made-up demo data
+KA01MJ2022,Demo Student One,student,ECE,2027-06-30,Made-up demo data
+22BH1234AA,Demo Staff Two,staff,Admin,,Made-up demo data
+DL3CAB1234,Demo Expired,student,MECH,2025-12-31,Expired: shows Check EXPIRED

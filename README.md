@@ -20,53 +20,45 @@ See the [PRD](docs/PRD.md) for scope, requirements and milestones, and [architec
 | `docs/` | PRD and study material |
 | `research_notes/`, `reports/` | Background research |
 
-## Getting started
+## Run the MVP locally
 
-Requirements: Python 3.12, Node 22+, Docker.
+Requirements: Windows with PowerShell (or any OS), Python 3.12, Node 22+, Docker Desktop.
+
+**1. Python environment and settings**
 
 ```powershell
-Copy-Item .env.example .env
+Copy-Item .env.example .env        # then set SECRET_KEY, WORKER_TOKEN and POSTGRES_PASSWORD
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
+pip install -e "./core[onnx]"     # ONNX Runtime for the recognition models
 ```
 
-Backend tests need PostgreSQL. Start it and create the test database once:
+If you change `POSTGRES_PASSWORD`, change it in `DATABASE_URL` too.
+
+**2. Download the pretrained models** (about 11 MB into `models/`, git-ignored; model choice
+and licences are in [ml/README.md](ml/README.md)):
 
 ```powershell
-docker compose up -d db
-docker compose exec db psql -U gate -c "create database gate_test"
-pytest
+python ml/scripts/get_models.py
 ```
 
-Database tests are skipped if the test database is not reachable. Set `TEST_DATABASE_URL`
-to use another one (default `postgresql+psycopg://gate:change-me@localhost:5432/gate_test`).
-
-Create or update the app database schema (migrations live in `backend/alembic/`):
+**3. Start the database and API** (the API applies database migrations when it starts):
 
 ```powershell
-alembic -c backend/alembic.ini upgrade head
+docker compose up --build -d
 ```
 
-New migration after changing the ORM models in `backend/src/gate_api/models/`:
+Check `http://localhost:8000/api/health`: it should say `"status": "ok"` with the models
+loaded. Without the models the API still runs, but photo recognition answers 503.
+
+**4. Create the first admin** (asks for a password):
 
 ```powershell
-alembic -c backend/alembic.ini revision --autogenerate -m "what changed"
+docker compose exec api python -m gate_api.cli create-admin --username admin
 ```
 
-Create the first admin user (asks for a password):
-
-```powershell
-python -m gate_api.cli create-admin --username admin
-```
-
-Run the database and API:
-
-```powershell
-docker compose up --build
-```
-
-Run the frontend (proxies `/api` to `localhost:8000`):
+**5. Start the web app** (proxies `/api` to `localhost:8000`):
 
 ```powershell
 cd frontend
@@ -74,16 +66,49 @@ npm install
 npm run dev
 ```
 
-Recognition models: install the optional model dependencies and download the pretrained
-weights (about 11 MB, into `models/`, git-ignored; see `ml/README.md` for licences):
+Open `http://localhost:5173` and log in.
+
+**6. Demo data (optional).** As admin, open *Vehicles → Import CSV / Excel* and import
+[docs/demo/vehicles.csv](docs/demo/vehicles.csv) (made-up owners). Then make synthetic car
+photos and upload them on the *Guard screen*:
 
 ```powershell
-pip install -e "./core[ml]"
-python ml/scripts/get_models.py
+python ml/scripts/make_demo_photos.py   # writes data/demo/*.jpg (git-ignored)
 ```
 
-Without them the API still runs, but `/api/recognitions` answers 503 and `/api/health` says the
-models are not loaded.
+`MH12AB1234` gives **Allow**; `TN09BC4321` is not registered and gives **Check** (visitor);
+`DL3CAB1234` gives **Check** (registration expired). Create a guard user on the *Users* page to
+try the guard role.
+
+## Development
+
+Run the API outside Docker (reload on code change) after `docker compose up -d db`:
+
+```powershell
+alembic -c backend/alembic.ini upgrade head
+uvicorn gate_api.main:app --reload --port 8000
+```
+
+Tests need PostgreSQL. Create the test database once, then run everything:
+
+```powershell
+docker compose up -d db
+docker compose exec db psql -U gate -c "create database gate_test"
+ruff check .
+pytest
+```
+
+- Database tests are skipped if the test database is not reachable; set `TEST_DATABASE_URL` to
+  use another one (default `postgresql+psycopg://gate:change-me@localhost:5432/gate_test`).
+- Real-model tests are skipped if ONNX Runtime or `models/` is missing. CI sets `REQUIRE_DB=1`
+  and `REQUIRE_MODELS=1` so nothing is skipped there.
+- Frontend: `npm run build` in `frontend/` type-checks and builds.
+
+New migration after changing the ORM models in `backend/src/gate_api/models/`:
+
+```powershell
+alembic -c backend/alembic.ini revision --autogenerate -m "what changed"
+```
 
 ## Licence
 

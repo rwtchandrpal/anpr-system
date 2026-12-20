@@ -18,6 +18,11 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      MODEL_DIR: /models
+      MEDIA_DIR: /media
+    volumes:
+      - ./models:/models:ro   # from: python ml/scripts/get_models.py
+      - ./media:/media        # plate crops (personal data; git-ignored)
     ports:
       - "8000:8000"
     depends_on:

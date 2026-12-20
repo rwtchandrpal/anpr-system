@@ -69,7 +69,7 @@ class FastPlateOcrRecognizer:
         providers: list[str] | None = None,
         **_: object,
     ) -> None:
-        import onnxruntime as ort  # optional dependency: anpr-core[ml]
+        import onnxruntime as ort  # optional dependency: anpr-core[onnx]
 
         self.version = version
         self.alphabet = alphabet
