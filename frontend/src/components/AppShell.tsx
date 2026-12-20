@@ -86,11 +86,44 @@ interface SidebarProps {
   onNavigate?: () => void;
   /** Icons only, labels in tooltips. */
   collapsed?: boolean;
-  /** Shows the collapse / expand button when given. */
+  /** The open/close button at the top of the sidebar. */
   onToggle?: () => void;
+  /** Words for that button: "Collapse menu", "Expand menu" or "Close menu". */
+  toggleLabel?: string;
 }
 
-function Sidebar({ onNavigate, collapsed = false, onToggle }: SidebarProps) {
+/** The sidebar's open/close button. */
+function ToggleButton({
+  label,
+  open,
+  onClick,
+}: {
+  label: string;
+  open: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Tooltip title={label} placement="right">
+      <IconButton
+        onClick={onClick}
+        aria-label={label}
+        aria-expanded={open}
+        sx={{
+          width: 34,
+          height: 34,
+          color: SIDEBAR.text,
+          border: `1px solid ${TOKENS.lineStrong}`,
+          flexShrink: 0,
+          "&:hover": { bgcolor: SIDEBAR.hover, color: SIDEBAR.activeText },
+        }}
+      >
+        {open ? <PanelLeftClose size={18} aria-hidden /> : <PanelLeftOpen size={18} aria-hidden />}
+      </IconButton>
+    </Tooltip>
+  );
+}
+
+function Sidebar({ onNavigate, collapsed = false, onToggle, toggleLabel }: SidebarProps) {
   return (
     <Box
       sx={{
@@ -103,15 +136,25 @@ function Sidebar({ onNavigate, collapsed = false, onToggle }: SidebarProps) {
         overflowX: "hidden",
       }}
     >
+      {/* Logo with the open/close button beside it (stacked when collapsed). */}
       <Box
         sx={{
-          px: collapsed ? 0 : 2.5,
-          py: 2.5,
+          pl: collapsed ? 0 : 2.5,
+          pr: collapsed ? 0 : 1.5,
+          py: 2,
+          minHeight: 64,
           display: "flex",
-          justifyContent: collapsed ? "center" : "flex-start",
+          flexDirection: collapsed ? "column" : "row",
+          alignItems: "center",
+          justifyContent: collapsed ? "center" : "space-between",
+          gap: 1.5,
+          borderBottom: `1px solid ${SIDEBAR.line}`,
         }}
       >
         <BrandMark compact={collapsed} />
+        {onToggle && toggleLabel && (
+          <ToggleButton label={toggleLabel} open={!collapsed} onClick={onToggle} />
+        )}
       </Box>
       <Box
         component="nav"
@@ -189,41 +232,13 @@ function Sidebar({ onNavigate, collapsed = false, onToggle }: SidebarProps) {
           </Box>
         ))}
       </Box>
-      <Box
-        sx={{
-          px: collapsed ? 1 : 2,
-          py: 1.5,
-          borderTop: `1px solid ${SIDEBAR.line}`,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: collapsed ? "center" : "space-between",
-          gap: 1,
-        }}
-      >
-        {!collapsed && (
-          <Typography sx={{ fontSize: 12, color: SIDEBAR.muted, pl: 0.5 }}>
+      {!collapsed && (
+        <Box sx={{ px: 2.5, py: 2, borderTop: `1px solid ${SIDEBAR.line}` }}>
+          <Typography sx={{ fontSize: 12, color: SIDEBAR.muted }}>
             The system advises. The guard decides.
           </Typography>
-        )}
-        {onToggle && (
-          <Tooltip title={collapsed ? "Expand menu" : "Collapse menu"} placement="right">
-            <IconButton
-              onClick={onToggle}
-              aria-label={collapsed ? "Expand menu" : "Collapse menu"}
-              aria-expanded={!collapsed}
-              size="small"
-              sx={{
-                color: SIDEBAR.text,
-                border: `1px solid ${TOKENS.lineStrong}`,
-                flexShrink: 0,
-                "&:hover": { bgcolor: SIDEBAR.hover },
-              }}
-            >
-              {collapsed ? <PanelLeftOpen size={18} aria-hidden /> : <PanelLeftClose size={18} aria-hidden />}
-            </IconButton>
-          </Tooltip>
-        )}
-      </Box>
+        </Box>
+      )}
     </Box>
   );
 }
@@ -286,7 +301,11 @@ export default function AppShell() {
               "@media (prefers-reduced-motion: reduce)": { transition: "none" },
             }}
           >
-            <Sidebar collapsed={collapsed} onToggle={toggleSidebar} />
+            <Sidebar
+              collapsed={collapsed}
+              onToggle={toggleSidebar}
+              toggleLabel={collapsed ? "Expand menu" : "Collapse menu"}
+            />
           </Box>
         ) : (
           <Drawer
@@ -294,7 +313,11 @@ export default function AppShell() {
             onClose={() => setMobileOpen(false)}
             slotProps={{ paper: { sx: { width: SIDEBAR_WIDTH, border: 0 } } }}
           >
-            <Sidebar onNavigate={() => setMobileOpen(false)} />
+            <Sidebar
+              onNavigate={() => setMobileOpen(false)}
+              onToggle={() => setMobileOpen(false)}
+              toggleLabel="Close menu"
+            />
           </Drawer>
         ))}
 
@@ -312,9 +335,17 @@ export default function AppShell() {
         >
           <Toolbar sx={{ gap: 2, minHeight: { xs: 60, sm: 64 } }}>
             {isAdmin && !wide && (
-              <IconButton edge="start" aria-label="Open menu" onClick={() => setMobileOpen(true)}>
-                <MenuIcon size={20} aria-hidden />
-              </IconButton>
+              <Tooltip title="Open menu">
+                <IconButton
+                  edge="start"
+                  aria-label="Open menu"
+                  aria-expanded={mobileOpen}
+                  onClick={() => setMobileOpen(true)}
+                  sx={{ border: `1px solid ${TOKENS.lineStrong}`, width: 36, height: 36 }}
+                >
+                  <MenuIcon size={19} aria-hidden />
+                </IconButton>
+              </Tooltip>
             )}
             {!isAdmin && <BrandMark />}
             {!isAdmin && <Divider orientation="vertical" flexItem sx={{ my: 2 }} />}
