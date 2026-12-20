@@ -1,6 +1,6 @@
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
-import { Box, Card, CardContent, Stack, Typography } from "@mui/material";
+import { Box, Card, CardContent, Typography } from "@mui/material";
 import type { ReactNode } from "react";
 import { cropUrl, type Entry } from "../api";
 import { OUTCOMES, formatTime, reasonText } from "../text";
@@ -61,9 +61,11 @@ export default function DecisionCard({ entry, children }: { entry: Entry; childr
           <Typography sx={{ fontSize: 26, fontWeight: 700 }}>{formatTime(entry.captured_at)}</Typography>
         </Box>
       </Box>
-      <CardContent sx={{ p: { xs: 2.5, md: 4 } }}>
-        <Stack direction={{ xs: "column", md: "row" }} spacing={4} sx={{ alignItems: { md: "center" } }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
+      {/* The card body is a size container: the plate font follows the card's width. */}
+      <CardContent sx={{ p: { xs: 2.5, md: 4 }, containerType: "inline-size" }}>
+        {/* The photo moves below the plate when both do not fit side by side. */}
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center" }}>
+          <Box sx={{ flex: "1 1 340px", minWidth: 0 }}>
             <Typography variant="overline" color="text.secondary" component="div">
               Number plate
             </Typography>
@@ -97,13 +99,13 @@ export default function DecisionCard({ entry, children }: { entry: Entry; childr
               <Typography
                 sx={{
                   fontFamily: PLATE_FONT,
-                  fontSize: { xs: 30, sm: 44, md: 58 },
+                  // Sized to the card so a full plate always fits on one line.
+                  fontSize: "clamp(28px, 6.5cqi, 56px)",
                   fontWeight: 700,
-                  letterSpacing: { xs: 2, md: 4 },
+                  letterSpacing: "0.08em",
                   px: { xs: 1.25, md: 2.5 },
                   py: 0.25,
-                  // Never hide part of the plate: wrap if it truly does not fit.
-                  overflowWrap: "anywhere",
+                  whiteSpace: "nowrap",
                 }}
               >
                 {entry.plate || "— — —"}
@@ -140,8 +142,10 @@ export default function DecisionCard({ entry, children }: { entry: Entry; childr
               src={cropUrl(entry)}
               alt={`Plate photo, read as ${entry.plate ?? "unreadable"}`}
               sx={{
+                flex: "0 1 320px",
+                minWidth: 0,
                 maxWidth: 380,
-                width: "100%",
+                objectFit: "contain",
                 borderRadius: 2,
                 border: 1,
                 borderColor: "divider",
@@ -149,7 +153,7 @@ export default function DecisionCard({ entry, children }: { entry: Entry; childr
               }}
             />
           )}
-        </Stack>
+        </Box>
         {children}
       </CardContent>
     </Card>
