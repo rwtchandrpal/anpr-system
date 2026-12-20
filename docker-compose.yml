@@ -2,8 +2,9 @@ services:
   db:
     image: postgres:16
     env_file: .env
+    restart: unless-stopped
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"   # this laptop only; never open the database to the LAN
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -23,8 +24,9 @@ services:
     volumes:
       - ./models:/models:ro   # from: python ml/scripts/get_models.py
       - ./media:/media        # plate crops (personal data; git-ignored)
+    restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"   # other machines reach the API through Caddy (HTTPS), not directly
     depends_on:
       db:
         condition: service_healthy

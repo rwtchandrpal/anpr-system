@@ -592,9 +592,12 @@ flowchart TB
 
 - **Database, API and Caddy run in Docker Compose.** The **worker runs natively**, because Docker Desktop on Windows cannot pass a USB webcam into a container and native OpenVINO is simpler. With an RTSP IP camera the worker could also run in Docker.
 - The API container also loads `anpr_core` for single-photo mode; models are mounted read-only from `models/`.
-- Power settings: no sleep, start Docker and the worker on login (a scheduled task), browser in kiosk mode on `/guard`.
+- Ports: Postgres and the API bind to `127.0.0.1` only; other machines reach the app through Caddy over HTTPS. The db and api containers have `restart: unless-stopped`.
+- `scripts/setup-gate-laptop.ps1` (run once as Administrator; `-WhatIf` to preview, `-Uninstall` to remove) registers scheduled tasks: the worker at logon (restarted every minute if it stops), the guard screen in Edge kiosk mode at logon, and the nightly backup; it also turns off sleep on mains power and syncs the clock.
 - Clock: Windows time sync on; all stored times are UTC.
-- Backups: nightly `pg_dump` to a second disk/USB, kept for 7 days.
+- Backups: `scripts/backup.ps1` runs `pg_dump -Fc` inside the db container at 02:00 and keeps 7 days in a folder outside the repository (default `~\gate-backups`; point it at a second disk or USB). `scripts/restore.ps1` restores into a new database by default, so a backup can be tested without touching the live one. Plate images are not backed up (retention deletes them anyway).
+
+Step-by-step: [deployment.md](deployment.md). Checks before the pilot: [security-checklist.md](security-checklist.md).
 
 **Development**: Postgres via Compose; API with `uvicorn --reload`; frontend with `npm run dev` (Vite proxies `/api`); worker against a recorded video file.
 
@@ -603,12 +606,16 @@ flowchart TB
 | Variable | Used by | Purpose |
 |---|---|---|
 | `POSTGRES_*`, `DATABASE_URL` | db, api | Database |
-| `SECRET_KEY` | api | Signing / pepper |
+| `SECRET_KEY` | api | Reserved (sessions are random tokens and do not use it) |
 | `CORS_ORIGINS` | api | Dev only (Vite origin) |
 | `MEDIA_DIR` | api | Image store |
 | `MODEL_DIR` | api, worker | Model files + manifest |
 | `WORKER_TOKEN` | api, worker | Worker authentication |
-| `CONFIDENCE_THRESHOLD`, `DUPLICATE_WINDOW_SECONDS`, `IMAGE_RETENTION_DAYS` | api | Defaults for `settings` |
+| `CONFIDENCE_THRESHOLD`, `DUPLICATE_WINDOW_SECONDS`, `IMAGE_RETENTION_DAYS`, `UNRESOLVED_AFTER_MINUTES` | api | Defaults for `settings` (the Settings page overrides them) |
+| `MAX_UPLOAD_MB`, `MAX_IMAGE_MEGAPIXELS` | api | Upload limits |
+| `LOGIN_MAX_FAILURES`, `LOGIN_MAX_FAILURES_PER_IP`, `LOGIN_WINDOW_MINUTES` | api | Login rate limit |
+| `API_DOCS` | api | Swagger at `/api/docs` (off by default) |
+| `COOKIE_SECURE`, `SESSION_IDLE_HOURS`, `SESSION_MAX_DAYS` | api | Sessions |
 | `API_URL`, `CAMERA_SOURCE`, `CAMERA_ID`, `CAMERA_NAME`, `DETECT_EVERY_N`, `ROI`, `BEST_K`, `MIN_CROP_QUALITY`, `EMIT_AFTER_SECONDS`, `WORKER_QUEUE_MAX` | worker | Capture and processing |
 
 ## 12. Performance budget

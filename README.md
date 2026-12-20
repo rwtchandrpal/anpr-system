@@ -17,7 +17,8 @@ See the [PRD](docs/PRD.md) for scope, requirements and milestones, and [architec
 | `ml/` | Training configs, notebooks and scripts |
 | `eval/` | Evaluation scripts and results |
 | `data/` | Local datasets (git-ignored) |
-| `docs/` | PRD and study material |
+| `docs/` | PRD, architecture, plan, [deployment guide](docs/deployment.md), [guard guide](docs/guard-guide.md), [security checklist](docs/security-checklist.md) |
+| `scripts/` | Gate laptop scripts: setup, nightly backup, restore (PowerShell) |
 | `research_notes/`, `reports/` | Background research |
 
 ## Run the MVP locally
