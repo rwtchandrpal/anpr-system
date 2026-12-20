@@ -531,9 +531,6 @@ addSection("Proposed solution and technical concepts");
   source(s, "Source: [9] Zhang et al., 2022 (ByteTrack).");
 }
 
-// ================================================================ SECTION 3
-addSection("Technology, architecture and implementation");
-
 // 21 Tech stack
 {
   const s = content("Technology Stack", "Present the stack by layer. Recognition is Python with OpenCV and ONNX Runtime. The backend is FastAPI with SQLAlchemy and Alembic migrations. PostgreSQL stores everything, with the pg_trgm extension for fuzzy search. The frontend is React and TypeScript with Material UI. Deployment uses Docker Compose and Caddy for HTTPS. Quality is enforced with pytest, ruff and GitHub Actions on every change.");
@@ -547,6 +544,9 @@ addSection("Technology, architecture and implementation");
   ];
   L.forEach(([h, b], i) => card(s, M + (i % 2) * 6.15, TOP + 0.15 + Math.floor(i / 2) * 1.75, 5.9, 1.55, h, b, { num: i + 1, size: 15 }));
 }
+
+// ================================================================ SECTION 3
+addSection("Technology, architecture and implementation");
 
 // 22 Why
 {
@@ -632,6 +632,53 @@ addSection("Technology, architecture and implementation");
     [{ text: "audit_log: ", bold: true }, { text: "append-only, before and after values" }],
     [{ text: "Alembic migrations ", bold: true }, { text: "for every schema change" }],
   ], { x: 7.85, y: TOP + 0.1, w: 4.88, h: 5.3, fontSize: 14 });
+}
+
+// 27b API
+{
+  const s = content("Backend API Design", "The FastAPI backend exposes a REST API under /api. Group the routes for the audience: authentication and users, vehicles and import, entries and the guard's actions, reports and the audit log, and the worker routes, which accept only the worker's secret token. Every route checks the role on the server and denies by default, and a test enumerates all routes to prove it. Live updates reach the guard screen through Server-Sent Events: a new entry, an update, and camera status; a ping every 20 seconds keeps the stream open.");
+  table(s, [
+    ["Route group", "Examples", "Role"],
+    ["Authentication and users", "POST /auth/login · GET /auth/me · GET, POST /users", "Public / Admin"],
+    ["Registered vehicles", "GET, POST /vehicles · POST /vehicles/import?dry_run=true", "Admin"],
+    ["Recognition and entries", "POST /recognitions · GET /entries · PATCH /entries/{id}/plate · POST /entries/{id}/resolve", "Guard"],
+    ["Images", "GET /entries/{id}/crop (login required, every view audited)", "Guard"],
+    ["Reports and audit", "GET /reports/daily · /reports/hourly · /reports/purposes · GET /audit", "Admin"],
+    ["Worker", "POST /worker/entries · POST /worker/heartbeat (secret token)", "Worker"],
+  ], { x: M, y: TOP + 0.1, w: 8.3, colW: [2.4, 4.6, 1.3], size: 12, headSize: 13 });
+  card(s, 9.15, TOP + 0.1, 3.58, 3.15, "Live events (SSE)", ["entry.created: new Allow/Check card", "entry.updated: correction or outcome", "camera.status: offline banner", "ping every 20 s"], { size: 13, headSize: 16 });
+  card(s, 9.15, TOP + 3.45, 3.58, 1.8, "Deny by default", "Role checked on every route; a test enumerates all routes", { size: 12, headSize: 16, fill: "FEF5E0", headColor: AMBER });
+}
+
+// 27c UI
+{
+  const s = content("User Interface: Guard Screen and Admin Dashboard", "The guard screen is designed to be read from about one metre, and colour is never the only signal: every card has an icon and a word. Allow is a large green card with a tick; Check is amber with a warning sign, a two-tone alert sound and the visitor form. The mock-up on the left uses a made-up demo plate. The admin dashboard is a set of pages for entries, vehicles, reports, users, settings and the audit log; admin pages load on demand so the guard screen stays small and fast.");
+  // guard screen mock-up (made-up demo plate)
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: M, y: TOP + 0.1, w: 6.2, h: 5.15, rectRadius: 0.08, fill: { color: WHITE }, line: { color: "CBD5E1", width: 1.5 }, objectName: "guard screen mock-up" });
+  text(s, "Guard screen  /guard", { x: M + 0.25, y: TOP + 0.2, w: 4, h: 0.35, fontSize: 13, color: MUTED });
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: M + 0.25, y: TOP + 0.6, w: 5.7, h: 2.3, rectRadius: 0.08, fill: { color: "FEF5E0" }, line: { color: AMBER, width: 3 } });
+  s.addShape(pres.shapes.ISOSCELES_TRIANGLE, { x: M + 0.5, y: TOP + 0.85, w: 0.8, h: 0.7, fill: { color: AMBER }, line: { color: AMBER } });
+  text(s, "!", { x: M + 0.5, y: TOP + 0.95, w: 0.8, h: 0.6, fontSize: 24, bold: true, color: WHITE, align: "center", valign: "middle" });
+  text(s, "CHECK", { x: M + 1.5, y: TOP + 0.8, w: 3, h: 0.8, fontSize: 40, bold: true, color: AMBER, valign: "middle", fontFace: "Arial" });
+  s.addShape(pres.shapes.RECTANGLE, { x: M + 0.5, y: TOP + 1.75, w: 2.9, h: 0.65, fill: { color: WHITE }, line: { color: TEXT, width: 2 } });
+  text(s, "TN09BC4321", { x: M + 0.5, y: TOP + 1.75, w: 2.9, h: 0.65, fontSize: 24, bold: true, align: "center", valign: "middle", fontFace: "Arial" });
+  text(s, "Not registered (visitor)\n10:42", { x: M + 3.6, y: TOP + 1.7, w: 2.3, h: 0.8, fontSize: 14, color: TEXT });
+  text(s, "Purpose of visit", { x: M + 0.25, y: TOP + 3.1, w: 3, h: 0.35, fontSize: 13, color: MUTED });
+  ["Delivery", "Department visit", "Event"].forEach((t, i) => pill(s, M + 0.25 + i * 1.85, TOP + 3.5, 1.7, t, i === 0 ? BLUE : GREY));
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: M + 0.25, y: TOP + 4.2, w: 2.7, h: 0.7, rectRadius: 0.08, fill: { color: GREEN }, line: { color: GREEN } });
+  text(s, "✓  Allowed", { x: M + 0.25, y: TOP + 4.2, w: 2.7, h: 0.7, fontSize: 18, bold: true, color: WHITE, align: "center", valign: "middle" });
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: M + 3.25, y: TOP + 4.2, w: 2.7, h: 0.7, rectRadius: 0.08, fill: { color: WHITE }, line: { color: RED, width: 2 } });
+  text(s, "✕  Turned away", { x: M + 3.25, y: TOP + 4.2, w: 2.7, h: 0.7, fontSize: 18, bold: true, color: RED, align: "center", valign: "middle" });
+  text(s, "Mock-up with a made-up demo plate", { x: M, y: TOP + 5.3, w: 6.2, h: 0.3, fontSize: 11, italic: true, color: GREY, align: "center" });
+  bullets(s, [
+    [{ text: "Readable from about 1 m; ", bold: true }, { text: "colour plus icon plus word" }],
+    [{ text: "Check: ", bold: true }, { text: "alert sound, visitor purpose, plate correction" }],
+    [{ text: "Queue: ", bold: true }, { text: "a new Check never replaces an unresolved one" }],
+    [{ text: "Stale or camera-offline banner ", bold: true }, { text: "when live updates stop" }],
+  ], { x: 7.15, y: TOP + 0.15, w: 5.58, h: 2.6, fontSize: 15 });
+  text(s, "Admin dashboard pages", { x: 7.15, y: TOP + 2.95, w: 5.5, h: 0.4, fontSize: 18, bold: true, color: NAVY, fontFace: THEME.headFontFace });
+  ["Entries: search, detail, audit trail", "Vehicles: add, edit, block, import", "Reports: daily, hourly, purposes", "Users · Settings · Audit log"].forEach((t, i) =>
+    box(s, 7.15 + (i % 2) * 2.84, TOP + 3.45 + Math.floor(i / 2) * 0.95, 2.7, 0.8, t, { size: 13 }));
 }
 
 // 27 Use cases
@@ -852,15 +899,15 @@ addSection("Testing, planning and outcomes");
 
 // ---------------------------------------------------------------- write
 (async () => {
-  if (count !== 40) throw new Error(`expected 40 slides, built ${count}`);
+  if (count !== 42) throw new Error(`expected 42 slides, built ${count}`);
   await pres.writeFile({ fileName: OUT });
   await applyTheme(OUT, THEME);
   let md = "# Project Presentation: Slide Titles, Speaker Notes and References\n\n";
   md += "Generated by `docs/presentation/build/build_deck.js` together with `Project_Presentation.pptx`. ";
-  md += "The deck has 40 slides in four PowerPoint sections of 10 slides each, one section per presenter. Slides show only page numbers.\n\n";
+  md += "The deck has 42 slides in four PowerPoint sections (10, 11, 11 and 10 slides), one section per presenter. Slides show only page numbers.\n\n";
   md += "## Slide titles\n\n";
   let sec = "";
-  for (const e of notesLog) { if (e.section !== sec) { sec = e.section; md += `\n**Section: ${sec}** (slides ${e.n}–${e.n + 9})\n\n`; } md += `${e.n}. ${e.title}\n`; }
+  for (const e of notesLog) { if (e.section !== sec) { sec = e.section; { const last = notesLog.filter((x) => x.section === sec).at(-1).n; md += `\n**Section: ${sec}** (slides ${e.n}–${last})\n\n`; } } md += `${e.n}. ${e.title}\n`; }
   md += "\n## Speaker notes\n";
   sec = "";
   for (const e of notesLog) { if (e.section !== sec) { sec = e.section; md += `\n### ${sec}\n`; } md += `\n**${e.n}. ${e.title}**\n\n${e.notes}\n`; }

@@ -1,6 +1,6 @@
 # Project presentation
 
-- `Project_Presentation.pptx`: the 40-slide proposal deck, in four PowerPoint sections of 10 slides
+- `Project_Presentation.pptx`: the 42-slide proposal deck, in four PowerPoint sections (10, 11, 11 and 10 slides)
   (one per presenter). Speaker notes are in each slide's notes.
 - `Presentation_Notes.md`: slide titles, speaker notes and references, generated with the deck.
 - `assets/`: pictures used on the slides. The pipeline pictures come from the real models run on a
