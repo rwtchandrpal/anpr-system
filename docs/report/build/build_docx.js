@@ -1,7 +1,8 @@
 // Builds the formatted Word report (docs/report/Project_Report.docx) from the Markdown chapters,
 // following the GBPUAT B.Tech (IT) report standard:
-//   - A4, Times New Roman 12 pt, 1.5 line spacing, justified body text, no running header;
-//   - footer with a top border: "Deptt. of IT, COT, Pantnagar" left, page number right;
+//   - A4, Times New Roman 12 pt, 1.5 line spacing, justified body text;
+//   - running header at top right ("Chapter 1", "References", "Appendix A", ...), as in approved reports;
+//   - footer with a top border: "Department of Information Technology, COT, Pantnagar" left, page number right;
 //   - cover, certificate and contents unnumbered; front matter in i, ii, ...; chapters from 1;
 //   - contents and list of figures use PAGEREF fields (run update_fields.ps1 to fill them).
 // Fields not provided yet are left blank (underlined spaces, empty cells or empty boxes);
@@ -57,10 +58,10 @@ function parse(text) {
       continue;
     }
     if ((m = t.match(/^!\[[^\]]*\]\(([^)]+)\)$/))) { flush(); blocks.push({ type: "image", src: m[1] }); continue; }
-    if (t === "[UNIVERSITY LOGO HERE]") { flush(); blocks.push({ type: "box", label: "University logo", w: 1800, h: 1800 }); continue; }
+    if (t === "[UNIVERSITY LOGO HERE]") { flush(); blocks.push({ type: "image", src: "figures/logo.png", max: 125 }); continue; }
     if (t === "[PASSPORT-SIZE PHOTOGRAPH]") { flush(); blocks.push({ type: "box", label: "Photograph", w: 1984, h: 2551 }); continue; }
     if ((m = t.match(/^\*\[PLACEHOLDER: Figure \d+ — (.*)\]\*$/))) {
-      flush(); blocks.push({ type: "box", label: `Screenshot: ${m[1].replace(/\.$/, "")}`, w: CONTENT_W - 800, h: 4800 }); continue;
+      flush(); blocks.push({ type: "box", label: `Screenshot: ${m[1].replace(/\.$/, "")}`, w: CONTENT_W - 800, h: 3500 }); continue;
     }
     if ((m = t.match(/^(#{1,3}) (.*)$/))) { flush(); blocks.push({ type: "h", level: m[1].length, text: m[2], align }); continue; }
     if (t.startsWith("|")) {
@@ -126,9 +127,9 @@ function pngSize(file) {
   return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
 }
 
-function imagePara(file) {
+function imagePara(file, max) {
   const { w, h } = pngSize(file);
-  const maxW = 567, maxH = 800; // pixels at 96 dpi: 15 cm by 21 cm
+  const maxW = max || 554, maxH = max || 860; // pixels at 96 dpi: text width by about 23 cm
   const k = Math.min(maxW / w, maxH / h);
   return P({
     alignment: d.AlignmentType.CENTER, keepNext: true, spacing: { before: 120, after: 60, line: 240 },
@@ -180,6 +181,7 @@ function table(rows, opts = {}) {
     rows = [[...rows[0], ...rows[0]], ...items.slice(0, half).map((r, i) => [...r, ...(items[half + i] || ["", ""])])];
   }
   const plainTable = rows[0].every((c) => c === ""); // layout table (cover, certificate)
+  if (rows[0][0] === "Group Members" && rows[0].length === 2) return memberList(rows);
   const keep = rows.length <= 20; // keep small tables on one page
   const body = plainTable ? rows.slice(1) : rows;
   const widths = columnWidths(body);
@@ -202,6 +204,23 @@ function table(rows, opts = {}) {
           spacing: { line: plainTable ? 276 : 240, before: 0, after: 0 },
           children: runs(cellText(c), { size, bold: (!plainTable && i === 0) || undefined }),
         })],
+      })),
+    })),
+  });
+}
+
+function memberList(rows) { // certificate: plain list, no borders
+  const widths = [Math.round(CONTENT_W * 0.6), CONTENT_W - Math.round(CONTENT_W * 0.6)];
+  return new d.Table({
+    width: { size: CONTENT_W, type: d.WidthType.DXA }, columnWidths: widths, alignment: d.AlignmentType.CENTER,
+    borders: { top: NOBORDER, bottom: NOBORDER, left: NOBORDER, right: NOBORDER, insideHorizontal: NOBORDER, insideVertical: NOBORDER },
+    rows: rows.map((r, i) => new d.TableRow({
+      children: r.map((c, j) => new d.TableCell({
+        width: { size: widths[j], type: d.WidthType.DXA },
+        borders: { top: NOBORDER, bottom: NOBORDER, left: NOBORDER, right: NOBORDER },
+        margins: { top: 20, bottom: 20, left: j === 0 ? 720 : 80, right: 80 },
+        children: [new d.Paragraph({ spacing: { line: 276, before: 0, after: 0 },
+          children: [new d.TextRun({ text: plain(c), bold: true, underline: i === 0 ? {} : undefined })] })],
       })),
     })),
   });
@@ -266,6 +285,14 @@ function heading(b, file) {
   if (file.startsWith("00") && b.level === 1) { // cover title
     return P({ alignment: d.AlignmentType.CENTER, spacing: { before: 0, after: 240, line: 300 }, children: runs(b.text, { bold: true, size: 32 }) });
   }
+  if (b.level === 1 && !file.startsWith("00")) { // chapter, references or appendix title
+    return P({
+      heading: d.HeadingLevel.HEADING_1, alignment: d.AlignmentType.CENTER, keepNext: true,
+      spacing: { before: 0, after: 360, line: 300 },
+      border: { bottom: { style: d.BorderStyle.DOUBLE, size: 6, color: "000000", space: 4 } },
+      children: [new d.Bookmark({ id: b.bm, children: runs(b.text, { bold: true, size: 32 }) })],
+    });
+  }
   if (centered) {
     return P({
       heading: b.bm ? d.HeadingLevel.HEADING_1 : undefined, alignment: d.AlignmentType.CENTER,
@@ -284,10 +311,8 @@ function render(blocks, file) {
     const b = blocks[i];
     switch (b.type) {
       case "pagebreak": breakNext = true; break;
-      case "chapterlabel":
-        out.push(P({ alignment: d.AlignmentType.RIGHT, spacing: { after: 0 }, children: runs(b.text, { bold: true, size: 28 }) }));
-        break;
-      case "hr": out.push(hr()); break;
+      case "chapterlabel": break; // shown in the running header instead
+      case "hr": if (file.startsWith("00")) out.push(hr()); break;
       case "h": out.push(heading(b, file)); break;
       case "caption": {
         const isTable = b.text.startsWith("Table");
@@ -297,7 +322,7 @@ function render(blocks, file) {
         }));
         break;
       }
-      case "image": out.push(imagePara(path.join(REPORT, b.src))); break;
+      case "image": out.push(imagePara(path.join(REPORT, b.src), b.max)); break;
       case "box":
         out.push(P({ spacing: { before: 60, after: 0 }, keepNext: true, children: [] }));
         out.push(box(b.label, b.w, b.h));
@@ -329,7 +354,9 @@ function render(blocks, file) {
         break;
       case "para": {
         const al = b.align ? ALIGN[b.align] : d.AlignmentType.JUSTIFIED;
-        out.push(P({ alignment: al, spacing: tight && b.align ? { line: 276, after: 120 } : undefined, children: runs(b.text) }));
+        // Devanagari in Nirmala UI has tall line metrics; fix its line pitch to that of 1.5-spaced Times New Roman.
+        const hindi = /[\u0900-\u097F]/.test(b.text) ? { line: 420, lineRule: d.LineRuleType.EXACT, after: 120 } : undefined;
+        out.push(P({ alignment: al, spacing: tight && b.align ? { line: 276, after: 120 } : hindi, children: runs(b.text) }));
         break;
       }
     }
@@ -364,7 +391,8 @@ function figuresTable() {
     width: { size: CONTENT_W, type: d.WidthType.DXA }, columnWidths: widths,
     rows: [
       new d.TableRow({ tableHeader: true, children: [cell(["No."], widths[0], true, true), cell(["Figure / Table Title"], widths[1], true, true), cell(["Page No."], widths[2], true, true)] }),
-      ...captions.map((c) => new d.TableRow({ cantSplit: true, children: [cell([c.label], widths[0]), cell([c.title], widths[1]), cell([new d.PageReference(c.bm)], widths[2])] })),
+      ...[...captions.filter((c) => c.label.startsWith("Figure")), ...captions.filter((c) => c.label.startsWith("Table"))]
+        .map((c) => new d.TableRow({ cantSplit: true, children: [cell([c.label], widths[0], true), cell([c.title], widths[1]), cell([new d.PageReference(c.bm)], widths[2])] })),
     ],
   });
 }
@@ -375,8 +403,14 @@ function footer() {
       border: { top: { style: d.BorderStyle.SINGLE, size: 6, color: "000000", space: 4 } },
       tabStops: [{ type: d.TabStopType.RIGHT, position: CONTENT_W }],
       spacing: { line: 240 },
-      children: [new d.TextRun({ text: "Deptt. of IT, COT, Pantnagar", size: 20 }), new d.TextRun({ children: ["\t", d.PageNumber.CURRENT], size: 20 })],
+      children: [new d.TextRun({ text: "Department of Information Technology, COT, Pantnagar", size: 20 }), new d.TextRun({ children: ["\t", d.PageNumber.CURRENT], size: 20 })],
     })],
+  });
+}
+
+function header(text) {
+  return new d.Header({
+    children: [new d.Paragraph({ alignment: d.AlignmentType.RIGHT, spacing: { line: 240, after: 0 }, children: [new d.TextRun({ text, bold: true, size: 22 })] })],
   });
 }
 
@@ -398,8 +432,13 @@ breakNext = true; sec2.push(...render(pages[4], "00a"));
 breakNext = true; sec2.push(...render(pages[5].filter((b) => b.type === "h"), "00a"), figuresTable());
 breakNext = true; sec2.push(...render(pages[6], "00a"));
 
-const sec3 = [];
-files.slice(1).forEach((f, k) => { breakNext = k > 0; sec3.push(...render(parsed[f], f)); });
+const runningHead = (f) => {
+  const label = parsed[f].find((b) => b.type === "chapterlabel");
+  if (label) return label.text;
+  const h = parsed[f].find((b) => b.type === "h" && b.level === 1).text;
+  return h.startsWith("APPENDIX") ? h.replace(/^APPENDIX ([A-C]).*$/, "Appendix $1") : titleCase(h);
+};
+const body = files.slice(1).map((f) => { breakNext = false; return { head: runningHead(f), children: render(parsed[f], f) }; });
 
 const pageProps = (numbers) => ({
   page: { size: { width: PAGE_W, height: PAGE_H }, margin: { ...MARGIN, footer: 708, header: 708 }, pageNumbers: numbers },
@@ -423,7 +462,10 @@ const doc = new d.Document({
   sections: [
     { properties: pageProps(undefined), children: sec1 },
     { properties: pageProps({ start: 1, formatType: d.NumberFormat.LOWER_ROMAN }), footers: { default: footer() }, children: sec2 },
-    { properties: pageProps({ start: 1, formatType: d.NumberFormat.DECIMAL }), footers: { default: footer() }, children: sec3 },
+    ...body.map((s, k) => ({
+      properties: pageProps(k === 0 ? { start: 1, formatType: d.NumberFormat.DECIMAL } : { formatType: d.NumberFormat.DECIMAL }),
+      headers: { default: header(s.head) }, footers: { default: footer() }, children: s.children,
+    })),
   ],
 });
 

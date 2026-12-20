@@ -1,3 +1,4 @@
+// Run build/draw_figures.py first: it writes the box-and-arrow figures to figures/src/*.svg.
 // Renders every ```mermaid block in the report chapters to figures/figN.png,
 // where N is the number in the "Figure N:" caption that follows the block.
 // Uses the installed Microsoft Edge (set EDGE_PATH to override).
@@ -15,8 +16,12 @@ fs.mkdirSync(OUT, { recursive: true });
 fs.mkdirSync(TMP, { recursive: true });
 fs.writeFileSync(path.join(TMP, "puppeteer.json"), JSON.stringify({ executablePath: EDGE }));
 fs.writeFileSync(path.join(TMP, "config.json"), JSON.stringify({
-  theme: "neutral",
-  themeVariables: { fontFamily: "Times New Roman", fontSize: "16px" },
+  theme: "base",
+  themeVariables: {
+    fontFamily: "Arial", fontSize: "18px", primaryColor: "#EFF6FF", primaryBorderColor: "#1D4ED8",
+    primaryTextColor: "#0F172A", lineColor: "#1F2937", attributeBackgroundColorOdd: "#FFFFFF",
+    attributeBackgroundColorEven: "#F1F5F9",
+  },
   flowchart: { htmlLabels: true, curve: "basis" },
 }));
 

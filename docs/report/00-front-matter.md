@@ -22,11 +22,11 @@ IN<br/>
 
 | | |
 |---|---|
-| Chandr Pal Singh Rawat (60648) | Harshvardhan Kant (60620) |
-| Deepanshu Devtalla (60920) | Komal (62610) |
+| CHANDR PAL SINGH RAWAT (60648) | HARSHVARDHAN KANT (60620) |
+| DEEPANSHU DEVTALLA (60920) | KOMAL (62610) |
 
 Under the able guidance of<br/>
-**Er. Subodh Prashad**, Assistant Professor
+**Er. SUBODH PRASAD**, Assistant Professor
 
 [UNIVERSITY LOGO HERE]
 
@@ -62,7 +62,7 @@ This project is a record of student's work carried out by them in the partial fu
 | | |
 |---|---|
 | _______________________________ | _______________________________ |
-| **Er. Subodh Prashad** | **Dr. H. L. Mandoria** |
+| **Er. Subodh Prasad** | **Dr. H. L. Mandoria** |
 | Assistant Professor, Department of Information Technology | Professor, Department of Information Technology |
 | Project Guide | HOD, IT Department |
 
@@ -129,7 +129,7 @@ December, 2026
 
 </div>
 
-We express our sincere gratitude to our project guide, **Er. Subodh Prashad**, Assistant Professor, Department of Information Technology, for the guidance, encouragement and technical direction provided throughout the project *“Automatic Number Plate Recognition System for Vehicle Identification using Optical Character Recognition”* (TIT-495 A). The guide's advice on defining a realistic scope, on measuring accuracy fairly and on treating vehicle data responsibly shaped both the system and this report.
+We express our sincere gratitude to our project guide, **Er. Subodh Prasad**, Assistant Professor, Department of Information Technology, for the guidance, encouragement and technical direction provided throughout the project *“Automatic Number Plate Recognition System for Vehicle Identification using Optical Character Recognition”* (TIT-495 A). The guide's advice on defining a realistic scope, on measuring accuracy fairly and on treating vehicle data responsibly shaped both the system and this report.
 
 We are thankful to **Dr. Lokesh Varshney**, Dean, College of Technology, and to **Dr. H. L. Mandoria**, Head, Department of Information Technology, for providing the academic environment, laboratory facilities and support that made this work possible. *[VERIFY: current Dean and HOD.]*
 
