@@ -1,6 +1,6 @@
 import { CssBaseline, ThemeProvider } from "@mui/material";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { StrictMode } from "react";
+import { StrictMode, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import { Navigate, RouterProvider, createBrowserRouter } from "react-router";
 import { ApiError } from "./api";
@@ -8,10 +8,14 @@ import { RequireRole } from "./auth";
 import AppShell from "./components/AppShell";
 import GuardPage from "./pages/GuardPage";
 import LoginPage from "./pages/LoginPage";
-import EntriesPage from "./pages/admin/EntriesPage";
-import ImportPage from "./pages/admin/ImportPage";
-import UsersPage from "./pages/admin/UsersPage";
-import VehiclesPage from "./pages/admin/VehiclesPage";
+// Admin pages load on demand, so the guard screen downloads less.
+const EntriesPage = lazy(() => import("./pages/admin/EntriesPage"));
+const ImportPage = lazy(() => import("./pages/admin/ImportPage"));
+const UsersPage = lazy(() => import("./pages/admin/UsersPage"));
+const VehiclesPage = lazy(() => import("./pages/admin/VehiclesPage"));
+const ReportsPage = lazy(() => import("./pages/admin/ReportsPage"));
+const SettingsPage = lazy(() => import("./pages/admin/SettingsPage"));
+const AuditPage = lazy(() => import("./pages/admin/AuditPage"));
 import { theme } from "./theme";
 
 const queryClient = new QueryClient({
@@ -56,6 +60,9 @@ const router = createBrowserRouter([
       { path: "vehicles", element: <VehiclesPage /> },
       { path: "vehicles/import", element: <ImportPage /> },
       { path: "users", element: <UsersPage /> },
+      { path: "reports", element: <ReportsPage /> },
+      { path: "settings", element: <SettingsPage /> },
+      { path: "audit", element: <AuditPage /> },
     ],
   },
   { path: "*", element: <Navigate to="/login" replace /> },

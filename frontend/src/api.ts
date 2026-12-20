@@ -184,3 +184,61 @@ export function query(params: Record<string, string | number | null | undefined>
 }
 
 export const cropUrl = (entry: Pick<Entry, "id">) => `/api/entries/${entry.id}/crop`;
+
+export interface EntryPage extends Page<Entry> {
+  match: "all" | "exact" | "partial" | "fuzzy" | "none";
+}
+
+export interface AuditItem {
+  id: number;
+  at: string;
+  user_id: number | null;
+  username: string | null;
+  action: string;
+  entity: string | null;
+  entity_id: string | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  ip: string | null;
+}
+
+export interface EntryDetail extends Entry {
+  audit: AuditItem[] | null;
+}
+
+export interface Settings {
+  confidence_threshold: number;
+  duplicate_window_seconds: number;
+  image_retention_days: number;
+  unresolved_after_minutes: number;
+}
+
+export interface PurposeAdmin {
+  id: number;
+  label: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface Summary {
+  total: number;
+  by_type: Record<string, number>;
+  by_decision: Record<string, number>;
+  by_outcome: Record<string, number>;
+  by_source: Record<string, number>;
+}
+export interface DailyRow {
+  day: string;
+  registered: number;
+  visitor: number;
+  unknown: number;
+  total: number;
+}
+export interface HourRow {
+  hour: number;
+  count: number;
+}
+export interface PurposeRow {
+  purpose: string;
+  count: number;
+}

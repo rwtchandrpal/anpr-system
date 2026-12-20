@@ -1,6 +1,6 @@
 """Reports (PRD A-7): counts over a date range, grouped in local time (``LOCAL_TIMEZONE``)."""
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from sqlalchemy import Select, extract, func, select
@@ -51,10 +51,14 @@ def daily(db: Session, date_from: date, date_to: date) -> list[dict[str, Any]]:
             date_to,
         ).order_by(day)
     ).all()
+    # Every day in the range, so quiet days show as zero instead of being skipped.
     out: dict[date, dict[str, Any]] = {}
+    d = date_from
+    while d <= date_to:
+        out[d] = {"day": d, "registered": 0, "visitor": 0, "unknown": 0}
+        d += timedelta(days=1)
     for d, entry_type, n in rows:
-        row = out.setdefault(d, {"day": d, "registered": 0, "visitor": 0, "unknown": 0})
-        row[entry_type] = n
+        out[d][entry_type] = n
     for row in out.values():
         row["total"] = row["registered"] + row["visitor"] + row["unknown"]
     return list(out.values())

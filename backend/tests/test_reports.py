@@ -57,6 +57,12 @@ def test_daily_uses_local_days(admin_client, seeded):
     ]
 
 
+def test_daily_includes_quiet_days(admin_client, seeded):
+    rows = admin_client.get("/api/reports/daily", params={"from": "2026-12-09", "to": "2026-12-12"})
+    days = [(r["day"], r["total"]) for r in rows.json()]
+    assert days == [("2026-12-09", 0), ("2026-12-10", 3), ("2026-12-11", 3), ("2026-12-12", 0)]
+
+
 def test_hourly_has_24_local_hours(admin_client, seeded):
     rows = admin_client.get("/api/reports/hourly", params=RANGE).json()
     assert len(rows) == 24

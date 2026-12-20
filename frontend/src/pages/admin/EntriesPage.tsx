@@ -1,5 +1,10 @@
+import DownloadIcon from "@mui/icons-material/Download";
+import SearchIcon from "@mui/icons-material/Search";
 import {
+  Box,
+  Button,
   Card,
+  InputAdornment,
   Chip,
   MenuItem,
   Stack,
@@ -14,7 +19,8 @@ import {
 } from "@mui/material";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { get, query, type Entry, type Page, type Purpose } from "../../api";
+import { get, query, type EntryPage, type Purpose } from "../../api";
+import EntryDrawer from "../../components/EntryDrawer";
 import Pager from "../../components/PagedTable";
 import { OUTCOMES, formatDateTime, reasonText } from "../../text";
 import { PLATE_FONT } from "../../theme";
@@ -23,15 +29,21 @@ export default function EntriesPage() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [decision, setDecision] = useState("");
+  const [entryType, setEntryType] = useState("");
+  const [outcome, setOutcome] = useState("");
+  const [q, setQ] = useState("");
+  const [search, setSearch] = useState("");
+  const [open, setOpen] = useState<number | null>(null);
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(50);
 
   const purposes = useQuery({ queryKey: ["purposes"], queryFn: () => get<Purpose[]>("/purposes") });
+  const filters = { q: search, from, to, decision, entry_type: entryType, outcome };
   const entries = useQuery({
-    queryKey: ["entries", "admin", from, to, decision, page, rowsPerPage],
+    queryKey: ["entries", "admin", search, from, to, decision, entryType, outcome, page, rowsPerPage],
     queryFn: () =>
-      get<Page<Entry>>(
-        `/entries${query({ from, to, decision, limit: rowsPerPage, offset: page * rowsPerPage })}`,
+      get<EntryPage>(
+        `/entries${query({ ...filters, limit: rowsPerPage, offset: page * rowsPerPage })}`,
       ),
     placeholderData: keepPreviousData,
   });
@@ -48,7 +60,61 @@ export default function EntriesPage() {
       <Typography variant="h5" component="h1">
         Entries
       </Typography>
-      <Stack direction="row" spacing={2} sx={{ flexWrap: "wrap" }}>
+      <Box
+        sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}
+        component="form"
+        
+        
+        onSubmit={(e: React.FormEvent) => {
+          e.preventDefault();
+          setSearch(q.trim());
+          setPage(0);
+        }}
+      >
+        <TextField
+          size="small"
+          label="Search plate"
+          placeholder="Full or part, e.g. MH12AB or a misread"
+          value={q}
+          onChange={(e) => setQ(e.target.value.toUpperCase())}
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon />
+                </InputAdornment>
+              ),
+            },
+          }}
+          sx={{ flex: 1, maxWidth: 420 }}
+        />
+        <Button type="submit" variant="contained">
+          Search
+        </Button>
+        <Button
+          component="a"
+          href={`/api/entries/export.csv${query(filters)}`}
+          startIcon={<DownloadIcon />}
+        >
+          Export CSV
+        </Button>
+        <Button
+          component="a"
+          href={`/api/entries/export.csv${query({ ...filters, include_reads: "true" })}`}
+          title="Adds raw and corrected reads, for picking training samples"
+        >
+          CSV with reads
+        </Button>
+      </Box>
+      {search && entries.data && (
+        <Typography color="text.secondary">
+          {entries.data.match === "exact" && `Exact matches for ${search}.`}
+          {entries.data.match === "partial" && `Plates containing ${search}.`}
+          {entries.data.match === "fuzzy" && `No exact match. Closest plates to ${search} (look-alike letters and digits count as close).`}
+          {entries.data.match === "none" && `Nothing found for ${search}.`}
+        </Typography>
+      )}
+      <Stack direction="row" sx={{ flexWrap: "wrap", gap: 2 }}>
         <TextField
           label="From"
           type="date"
@@ -77,6 +143,34 @@ export default function EntriesPage() {
           <MenuItem value="allow">Allow</MenuItem>
           <MenuItem value="check">Check</MenuItem>
         </TextField>
+        <TextField
+          select
+          label="Type"
+          size="small"
+          value={entryType}
+          onChange={filter(setEntryType)}
+          sx={{ width: 150 }}
+        >
+          <MenuItem value="">All</MenuItem>
+          <MenuItem value="registered">Registered</MenuItem>
+          <MenuItem value="visitor">Visitor</MenuItem>
+          <MenuItem value="unknown">Unknown</MenuItem>
+        </TextField>
+        <TextField
+          select
+          label="Outcome"
+          size="small"
+          value={outcome}
+          onChange={filter(setOutcome)}
+          sx={{ width: 190 }}
+        >
+          <MenuItem value="">All</MenuItem>
+          {Object.entries(OUTCOMES).map(([value, label]) => (
+            <MenuItem key={value} value={value}>
+              {label}
+            </MenuItem>
+          ))}
+        </TextField>
       </Stack>
       <Card>
         <TableContainer>
@@ -94,7 +188,14 @@ export default function EntriesPage() {
             </TableHead>
             <TableBody>
               {entries.data?.items.map((e) => (
-                <TableRow key={e.id} hover>
+                <TableRow
+                  key={e.id}
+                  hover
+                  onClick={() => setOpen(e.id)}
+                  sx={{ cursor: "pointer" }}
+                  tabIndex={0}
+                  onKeyDown={(ev) => ev.key === "Enter" && setOpen(e.id)}
+                >
                   <TableCell>{formatDateTime(e.captured_at)}</TableCell>
                   <TableCell sx={{ fontFamily: PLATE_FONT, fontSize: 16 }}>
                     {e.plate ?? "—"}
@@ -140,6 +241,7 @@ export default function EntriesPage() {
           }}
         />
       </Card>
+      <EntryDrawer id={open} onClose={() => setOpen(null)} />
     </Stack>
   );
 }

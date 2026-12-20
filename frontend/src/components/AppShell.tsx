@@ -1,5 +1,6 @@
 import LogoutIcon from "@mui/icons-material/Logout";
-import { AppBar, Box, Button, Stack, Toolbar, Typography } from "@mui/material";
+import { AppBar, Box, Button, CircularProgress, Stack, Toolbar, Typography } from "@mui/material";
+import { Suspense } from "react";
 import { NavLink, Outlet } from "react-router";
 import { useLogout, useMe } from "../auth";
 
@@ -7,7 +8,10 @@ const ADMIN_LINKS = [
   { to: "/guard", label: "Guard screen" },
   { to: "/admin/entries", label: "Entries" },
   { to: "/admin/vehicles", label: "Vehicles" },
+  { to: "/admin/reports", label: "Reports" },
   { to: "/admin/users", label: "Users" },
+  { to: "/admin/settings", label: "Settings" },
+  { to: "/admin/audit", label: "Audit" },
 ];
 
 export default function AppShell() {
@@ -48,7 +52,9 @@ export default function AppShell() {
         </Toolbar>
       </AppBar>
       <Box component="main" sx={{ p: { xs: 1.5, md: 3 } }}>
-        <Outlet />
+        <Suspense fallback={<CircularProgress aria-label="Loading page" />}>
+          <Outlet />
+        </Suspense>
       </Box>
     </Box>
   );

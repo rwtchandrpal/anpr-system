@@ -544,9 +544,10 @@ One React app (Vite + TypeScript), **MUI** components, **React Router**, **TanSt
 | `/guard` | G | Live card (big Allow green / Check amber, plate, crop, reason, time), alert sound on Check, visitor form (purpose pick-list + note), correct-plate field, Allowed / Turned away buttons, today's recent entries, camera status banner, photo upload (Phase 1) |
 | `/admin/entries` | A | Search with filters, entry detail drawer with crop and audit trail, CSV export |
 | `/admin/vehicles` | A | Registered vehicles table, add/edit/block, CSV/Excel import with preview |
-| `/admin/reports` | A | Per day, per hour, registered vs visitor, purposes; date range |
+| `/admin/reports` | A | Per day, per hour, registered vs visitor, purposes; date range; each chart has a table view and CSV download. Admin pages load on demand so the guard screen stays small |
 | `/admin/users` | A | Users |
 | `/admin/settings` | A | Thresholds, windows, retention, purposes |
+| `/admin/audit` | A | Audit log with filters by action, user and date |
 
 Guard screen rules (PRD §7): readable from ~1 m, colour **plus** text/icon, one current vehicle at a time, newer Check cards queue rather than replace an unresolved one, and the screen marks itself stale if SSE disconnects. A new Check plays a two-tone alert once (Web Audio; the screen asks the guard to turn sound on if the browser blocks it) and its card flashes (off with reduced motion). An Allow arriving during a Check shows as a small "Also passed" line. After a Check is handled the next queued one shows after 1.5 s. A guard can type a plate the camera missed (manual entry).
 
