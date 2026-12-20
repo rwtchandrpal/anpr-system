@@ -137,6 +137,9 @@ def test_settings(monkeypatch) -> None:
 
     monkeypatch.setattr(settings, "background_jobs", False)
     monkeypatch.setattr(settings, "worker_token", WORKER_TOKEN)
+    from gate_api.services.ratelimit import login_limiter
+
+    login_limiter.clear()
 
 
 @pytest.fixture

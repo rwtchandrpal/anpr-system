@@ -555,17 +555,18 @@ Guard screen rules (PRD §7): readable from ~1 m, colour **plus** text/icon, one
 
 | Concern | Design |
 |---|---|
-| Passwords | Argon2id (`argon2-cffi`); login rate-limited per username and IP |
+| Passwords | Argon2id (`argon2-cffi`); login rate-limited in memory: 5 failures per username from one IP, or 20 per IP, in 15 min give 429 with `Retry-After` (keyed by IP so nobody can lock a guard out from another machine) |
 | Sessions | Random 256-bit token in an `HttpOnly; Secure; SameSite=Strict` cookie; only its hash is stored; 12 h idle / 7 day absolute expiry |
 | CSRF | SameSite=Strict + `Origin` header check on state-changing requests |
 | Authorisation | Role checked server-side on every route (deny by default: only `security.PUBLIC_ROUTES` skip the login check, and a test enforces it); guards can only list today's entries |
 | Worker auth | Long random `WORKER_TOKEN` in `.env`, sent as a bearer header (at least 24 characters, compared in constant time; unset or placeholder rejects every worker call); only `/worker/*` routes accept it, and they accept nothing else |
 | Transport | HTTPS via Caddy `tls internal` on the LAN, including the guard laptop |
-| Input | Pydantic validation; ORM queries only; uploads limited to JPEG/PNG and a size cap; OCR text validated before storage |
+| Input | Pydantic validation; ORM queries only; uploads limited to JPEG/PNG, a size cap and a pixel cap (read from the header before decoding, `MAX_IMAGE_MEGAPIXELS`); OCR text validated before storage |
 | Images | `media/crops/YYYY/MM/DD/<uuid>.jpg`, outside the frontend's static folder; served only via `/entries/{id}/crop`, each view audited |
-| Retention | Daily job deletes crop and context images older than `image_retention_days` and clears their paths; entry text stays |
+| Retention | A job every 6 h deletes crop and context images older than `image_retention_days` and clears their paths; entry text stays |
 | Audit | Logins, failed logins, searches, image views, corrections, resolutions, imports, exports, settings changes |
 | Secrets | `.env` only (git-ignored); `.env.example` documents names |
+| Errors | Unexpected errors return `{"detail": "Internal error"}` and are logged; no stack traces in responses. Swagger (`/api/docs`) is off unless `API_DOCS=true` |
 | Data minimisation | Visitors: purpose only. Owner details only for college-registered vehicles. No external lookups |
 
 ## 11. Deployment (pilot)

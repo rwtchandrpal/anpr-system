@@ -9,6 +9,7 @@ from gate_api.models import User
 from gate_api.schemas.users import LoginIn, UserOut
 from gate_api.security import DB, CurrentUser
 from gate_api.services import audit
+from gate_api.services.ratelimit import login_limiter
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -28,7 +29,15 @@ def _set_cookie(response: Response, token: str) -> None:
 @router.post("/login")
 def login(body: LoginIn, request: Request, response: Response, db: DB) -> UserOut:
     ip = security.client_ip(request)
-    user = db.scalar(select(User).where(User.username == body.username.strip().lower()))
+    username = body.username.strip().lower()
+    wait = login_limiter.retry_after(username, ip or "")
+    if wait:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            f"Too many failed logins. Try again in {(wait + 59) // 60} min.",
+            headers={"Retry-After": str(wait)},
+        )
+    user = db.scalar(select(User).where(User.username == username))
     if user is None:
         security.burn_password_check(body.password)
         ok = False
@@ -44,8 +53,10 @@ def login(body: LoginIn, request: Request, response: Response, db: DB) -> UserOu
             ip=ip,
         )
         db.commit()
+        login_limiter.failed(username, ip or "")
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong username or password")
 
+    login_limiter.succeeded(username, ip or "")
     user.last_login_at = datetime.now(UTC)
     token = security.create_session(db, user, ip, request.headers.get("user-agent"))
     audit.record(db, "login", user_id=user.id, entity="user", entity_id=user.id, ip=ip)

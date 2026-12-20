@@ -15,6 +15,16 @@ class Settings(BaseSettings):
     unresolved_after_minutes: int = 10
     local_timezone: str = "Asia/Kolkata"
     max_upload_mb: int = 8
+    # Photos larger than this (width x height) are refused before decoding.
+    max_image_megapixels: int = 40
+
+    # Failed logins: per username from one IP, and per IP for all usernames (architecture §10).
+    login_max_failures: int = 5
+    login_max_failures_per_ip: int = 20
+    login_window_minutes: int = 15
+
+    # Swagger UI and the OpenAPI schema at /api/docs. Off unless turned on (PIL-05).
+    api_docs: bool = False
 
     # Worker (architecture §5.2). The worker sends WORKER_TOKEN as a bearer header.
     worker_token: str = ""
