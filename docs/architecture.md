@@ -504,6 +504,8 @@ Reports accept `from`, `to` and `format=csv`. Validation errors return `422` wit
 | `camera.status` | `{camera_id, online, fps}` | camera-offline banner (sent when the heartbeat is missing for > 15 s) |
 | `ping` | — | every 20 s, keeps proxies from closing the stream |
 
+The browser (`frontend/src/live.ts`) refetches today's entries and the camera list on every (re)connect, since missed events are not replayed. It replaces the stream itself when it is closed or silent for 45 s (the browser's own retry stops after an error response, and a stream can hang open through a proxy), and shows the screen as stale until events flow again. Checks still waiting in the refetched list go back on screen or into the queue.
+
 The in-process event bus is a set of `asyncio.Queue`s, one per connected client; this is enough for a single API process (D1). Moving to Redis pub/sub is only needed with several API processes.
 
 ### 8.1 Backend module layout
@@ -541,7 +543,7 @@ One React app (Vite + TypeScript), **MUI** components, **React Router**, **TanSt
 | `/admin/users` | A | Users |
 | `/admin/settings` | A | Thresholds, windows, retention, purposes |
 
-Guard screen rules (PRD §7): readable from ~1 m, colour **plus** text/icon, one current vehicle at a time, newer Check cards queue rather than replace an unresolved one, and the screen marks itself stale if SSE disconnects.
+Guard screen rules (PRD §7): readable from ~1 m, colour **plus** text/icon, one current vehicle at a time, newer Check cards queue rather than replace an unresolved one, and the screen marks itself stale if SSE disconnects. A new Check plays a two-tone alert once (Web Audio; the screen asks the guard to turn sound on if the browser blocks it) and its card flashes (off with reduced motion). An Allow arriving during a Check shows as a small "Also passed" line. After a Check is handled the next queued one shows after 1.5 s. A guard can type a plate the camera missed (manual entry).
 
 ## 10. Security and privacy
 

@@ -27,6 +27,7 @@ export interface Entry {
   id: number;
   captured_at: string;
   source: string;
+  camera_id: number | null;
   plate: string | null;
   plate_raw: string | null;
   plate_normalized: string | null;
@@ -93,6 +94,15 @@ export interface ImportResult {
   error_rows: number;
   imported: number;
   rows: ImportRow[];
+}
+
+export interface CameraStatus {
+  camera_id: number;
+  name: string;
+  online: boolean;
+  fps: number | null;
+  queue_size: number | null;
+  last_heartbeat_at: string | null;
 }
 
 export interface Health {
