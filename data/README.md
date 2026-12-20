@@ -46,7 +46,7 @@ agree first (it affects the model weights we publish in PIL-14). **No** = we can
 
 | Dataset | Images | Plate text? | Two-row? | Labels | Licence | Access | Use for |
 |---|---|---|---|---|---|---|---|
-| [Number Plate Number Identification (Bapatla Engg. College, Zenodo)](https://zenodo.org/records/13954136) | 1,700 | Yes (Excel: image, plate) | Not stated | No boxes | CC BY 4.0 (**OK**) | Free, 1.5 GB zip | OCR text; boxes must be added (or detector crops checked by hand) |
+| [Number Plate Number Identification (Bapatla Engg. College, Zenodo)](https://zenodo.org/records/13954136) | 1,700 | Yes (Excel: image, plate) | Not stated | No boxes | CC BY 4.0 (**OK**) | Free, 1.5 GB zip | OCR text. **Downloaded**, see "In use" |
 | [NPDS, IURS (Mendeley)](https://data.mendeley.com/datasets/sxrnr7hwtk/1) | 19,309 files from ~4,000 original photos | No | Not stated | COCO boxes | CC BY 4.0 (**OK**) | Free | Detector. **Downloaded**, see "In use" |
 | [ANPRINR character set, IURS (Mendeley)](https://data.mendeley.com/datasets/znghtgfnnf/1) | 8,168 | Characters only | Not stated | COCO character boxes | CC BY 4.0 (**OK**) | Free | Limited: our OCR reads whole plates |
 | [Indian Truck License Plates sample (witvix)](https://github.com/witvix/indian-truck-license-plates) | 470 (589 plates) | Yes | Yes (69% two-line) | YOLO, COCO, CSV | CC BY-NC 4.0 (**Team decision**) | Free (Kaggle login or HF form) | OCR on two-row plates; trucks only |
@@ -68,6 +68,7 @@ Notes:
 | Dataset | Folder | Licence | Downloaded on | Attribution |
 |---|---|---|---|---|
 | NPDS v1, IURS ([Mendeley](https://data.mendeley.com/datasets/sxrnr7hwtk/1), DOI 10.17632/sxrnr7hwtk.1; Roboflow export of [NPDS-v2](https://universe.roboflow.com/number-plate-gfzbb/npds-xzkhu)) | `public/mendeley_npds_sxrnr7hwtk/raw/` | CC BY 4.0 | 2026-12-20 (inner zip SHA-256 `ae6f99cf...b240fca`, matches Mendeley) | Credit the IURS NPDS dataset and its DOI in the report |
+| Number Plate Number Identification, Bapatla Engineering College ([Zenodo record 13954136](https://zenodo.org/records/13954136), v1, 2024-10-19) | `public/zenodo_bapatla_13954136/raw/` | CC BY 4.0 | 2026-12-20 (zip MD5 `e0a3d1e1...b86149`, matches Zenodo) | Credit Bapatla Engineering College and the Zenodo record in the report |
 
 **NPDS warnings** (checked 2026-12-20):
 
@@ -80,3 +81,18 @@ Notes:
   train as augmented copies. Ignore that split. Re-split by original photo, and never use it for
   `test_locked/`.
 - Labels are plate boxes only (one class, `Number-Plate`); no plate text.
+
+**Zenodo (Bapatla) warnings** (checked 2026-12-20):
+
+- `number_plate.xlsx` has columns `Image` and `GroundTruthNumber`; no boxes. Three groups of files:
+  - 596 PNGs named by state code (`AP1.png`, `DL12.png`, ...): plates from 35 states and UTs.
+  - 858 JPGs `y (N).jpg`: mostly Andhra Pradesh plates (the Bapatla photos).
+  - 246 PNGs `C (N).png`: **187 of these are not Indian plates** (UK-style and other formats). Leave
+    this group out.
+- File names in the sheet don't match the files: `C1.png` is `C (1).png`, and `Y1.png` is
+  `y (1).jpg`. Match on the name without the extension.
+- 5 rows still don't match a file (`C270`, `C407`, `DL36`, `WB55`, `Y859`), and 5 files have no row.
+  Probably typos; check by eye or drop them. Don't guess.
+- 24 `y` labels don't fit our standard format (for example `AP39H807`, `P07BJ0544`). Some are old
+  plates with fewer than 4 digits, some look like typos. Check them against the image before use.
+- Some plates appear several times (up to 6 photos of one plate), so split by plate, not by image.
