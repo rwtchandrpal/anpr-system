@@ -34,3 +34,37 @@ gate/2027-01-10/0001.jpg,MH12AB1234,412,610,588,660,one_row,blur;angle,gate,2027
 
 Tools: `eval/split.py` (plate-disjoint splits, locked test set) and `eval/run.py`
 (evaluation). See `eval/README.md`.
+
+## Candidate public datasets (MVP-53)
+
+Found by a web search on 2026-12-20. **Nothing here is downloaded yet.** Before you download a
+dataset, open its page, check the licence again, and move it to the "In use" table below.
+
+Licence key: **OK** = CC BY or CC0, fine for an AGPL project with attribution. **Team decision**
+= non-commercial (NC) or no-derivatives (ND); maybe fine for a college project, but the team must
+agree first (it affects the model weights we publish in PIL-14). **No** = we cannot use it.
+
+| Dataset | Images | Plate text? | Two-row? | Labels | Licence | Access | Use for |
+|---|---|---|---|---|---|---|---|
+| [Number Plate Number Identification (Bapatla Engg. College, Zenodo)](https://zenodo.org/records/13954136) | 1,700 | Yes (Excel: image, plate) | Not stated | No boxes | CC BY 4.0 (**OK**) | Free, 1.5 GB zip | OCR text; boxes must be added (or detector crops checked by hand) |
+| [NPDS, IURS (Mendeley)](https://data.mendeley.com/datasets/sxrnr7hwtk/1) | 19,309 (incl. 3 augmented copies each) | No | Not stated | COCO boxes | CC BY 4.0 (**OK**) | Free | Detector. Split by source image, not by augmented copy |
+| [ANPRINR character set, IURS (Mendeley)](https://data.mendeley.com/datasets/znghtgfnnf/1) | 8,168 | Characters only | Not stated | COCO character boxes | CC BY 4.0 (**OK**) | Free | Limited: our OCR reads whole plates |
+| [Indian Truck License Plates sample (witvix)](https://github.com/witvix/indian-truck-license-plates) | 470 (589 plates) | Yes | Yes (69% two-line) | YOLO, COCO, CSV | CC BY-NC 4.0 (**Team decision**) | Free (Kaggle login or HF form) | OCR on two-row plates; trucks only |
+| [DataCluster Labs sample (Hugging Face)](https://huggingface.co/datasets/Dataclusterlabspvtltd/indian-number-plates-dataset) | ~200 | Yes | Not stated | Pascal VOC + text | CC BY-NC-ND 4.0; card forbids training models (**No**) | Free | Don't use |
+| [Indian LPR dataset (IEEE DataPort)](https://ieee-dataport.org/documents/indian-license-plate-recognition-dataset-yolo-ocr) | Not shown | Characters only | "Multi-line" mentioned | YOLO + character folders | CC BY 4.0 (**OK**) | Paid IEEE subscription | Only if the college has a subscription |
+| [IND-VNP (IEEE DataPort)](https://ieee-dataport.org/documents/ind-vnp-indian-vehicle-and-number-plate-image-dataset) | Not checked | Not checked | Not checked | Not checked | CC BY-NC-SA 4.0 per search result, not checked (**Team decision**) | IEEE login | Check the page first |
+| [Indian Licence Plate Dataset in the wild (Tanwar et al.)](https://github.com/sanchit2843/Indian_LPR) | 16,192 (21,683 plates) | Yes | Yes | 4-point boxes | Not public | Not available | Cite in the report only |
+| Roboflow Universe projects (search "Indian license plate") | 50 to ~1,000 each | Usually no | Varies | YOLO / COCO | Several show CC BY 4.0 in search results, not checked | Free (Roboflow login) | Detector. Check each page; many copy each other, so remove duplicates |
+
+Notes:
+
+- Most open sets have **boxes only**. Indian plate **text**, and two-row plates in particular,
+  is rare in open data. Our own gate photos (MVP-54) and synthetic plates (STR-04) matter most for OCR.
+- Public data never goes into `test_locked/`; the locked test set is our own gate photos only.
+- Keep the `source` column in `labels.csv` set to the dataset's name so results can be split by source.
+
+## In use
+
+| Dataset | Folder | Licence | Downloaded on | Attribution |
+|---|---|---|---|---|
+| (none yet) | | | | |
