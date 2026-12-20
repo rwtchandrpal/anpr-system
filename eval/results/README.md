@@ -50,17 +50,51 @@ OCR 7 / 16 ms, grammar < 1 ms.
 - **Confident wrong reads are common: about 22% of accepted reads.** In 9 of the 15
   val cases the OCR **dropped the last character** of a 10-character plate (e.g. `AP39TP0211`
   → `AP39TP021`) with confidence up to 0.99. In 2 more it dropped other characters. The
-  grammar accepts the shorter text because old-style plates with 1 to 3 digits are valid. Wider crops did not reliably fix it, so this
-  is the model, not our crop code. India is not in the model's training regions.
+  grammar accepts the shorter text because old-style plates with 1 to 3 digits are valid.
+  Wider crops did not reliably fix it, so this is the model, not our crop code. India is not in the model's training regions.
 - This is not yet a wrong Allow: Allow also needs an exact match with an active registered
   vehicle. But it means **τ = 0.80 is not safe for this OCR**. Fine-tuning (ACC-07) and
   threshold calibration (ACC-11) must fix this. Recheck the accepted-wrong count after both.
 - Grammar v2 adds about +5 points of exact match (0.316 → 0.367).
 
+### Other OCR engines (same detector and grammar), Bapatla val, 215 images
+
+Run with `--recognizer` (adapters in `eval/ocr_baselines.py`, setup in `eval/README.md`).
+
+| OCR | `model_version` (OCR part) | Exact match raw / grammar | Accepted correct / **wrong** / rejected | OCR latency mean / p95 |
+|---|---|---|---|---|
+| [fast-plate-ocr CCT-XS v2](baseline-pretrained-bapatla-val.md) (current) | `ocr-fpo-cctxs-v2` | 0.316 / **0.367** | 51 / **15** / 149 | 7 / 16 ms |
+| [PaddleOCR PP-OCRv5 mobile rec](baseline-paddle-bapatla-val.md) | `ocr-paddle-PP-OCRv5_mobile_rec-3.8.0` | 0.265 / 0.270 | 56 / **9** / 150 | 87 / 266 ms |
+| [EasyOCR 1.7.2 (en)](baseline-easyocr-bapatla-val.md) | `ocr-easyocr-1.7.2-en` | 0.037 / 0.070 | 8 / **5** / 202 | 2,060 / 4,994 ms |
+| [Tesseract 5.4 (LSTM, psm 6)](baseline-tesseract-bapatla-val.md) | `ocr-tesseract-5.4.0.20240606` | 0.037 / 0.051 | 0 / 0 / 215 | 232 / 385 ms |
+
+Split by the shape of the detected box, as a stand-in for layout (the labels have no layout
+yet). A tall box, with height/width > 0.45, is nearly always a two-row plate. This check was a
+one-off script, not a saved run:
+
+| Detected box | n | fast-plate-ocr | PaddleOCR rec |
+|---|---|---|---|
+| Wide (one-row) | 101 | 0.624 | 0.574 |
+| Tall (two-row) | 92 | 0.174 | **0.000** |
+| No plate found | 22 | 0 | 0 |
+
+What this shows:
+
+- **Only fast-plate-ocr and PaddleOCR rec are worth fine-tuning** (ACC-07). EasyOCR and
+  Tesseract are general text readers: they pick up the `IND` mark, plate edges and screws,
+  and are slow on large crops. They stay as reference points only.
+- **Two-row plates are the main OCR problem.** About 45% of the Bapatla plates have tall boxes.
+  PaddleOCR's recogniser reads one line, so it returns nothing on them. fast-plate-ocr reads
+  the whole crop but gets only 17% right. A Paddle candidate would need the two rows cut
+  apart, or joined side by side, before OCR. Fine-tuning data must include many two-row
+  plates.
+- On one-row plates the two are close (0.62 vs 0.57), and PaddleOCR is more accurate when it
+  is confident (0.86 vs 0.77 at τ 0.80).
+- The detector found no plate in 22 of the 215 images (10%), which caps end-to-end accuracy
+  at 0.90 for every OCR.
+
 ### Not done yet
 
-- The other OCR baselines from the plan (PaddleOCR rec, EasyOCR, Tesseract) need extra
-  packages and recogniser adapters.
 - OCR on ground-truth crops (which isolates the recogniser) needs a set with both boxes and
   text. Neither public set has both; our own labelled gate photos (ACC-01) will.
 - Two-row plates are not tagged in the public labels (`layout=unknown`), so there is no

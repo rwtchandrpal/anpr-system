@@ -50,6 +50,19 @@ images, so they can be committed.
 
 ## Public-data baselines (ACC-05)
 
+Other OCR engines need their own packages, kept out of the app's environment in a separate
+venv (Tesseract also needs its program: `winget install UB-Mannheim.TesseractOCR`). EasyOCR
+and PaddleOCR download their model weights on first use. Everything runs locally.
+
+```powershell
+py -3.12 -m venv .venv-baselines
+.venv-baselines\Scripts\python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+.venv-baselines\Scripts\python -m pip install -e "./core[onnx]" easyocr pytesseract paddlepaddle paddleocr
+.venv-baselines\Scripts\python eval/run.py --labels data/splits/public/val.csv --image-root data/public --source zenodo_bapatla --recognizer paddle --name baseline-paddle-bapatla-val
+```
+
+`--recognizer` is `easyocr`, `paddle` or `tesseract` (adapters in `ocr_baselines.py`).
+
 ```powershell
 python eval/run.py --labels data/splits/public/val.csv --image-root data/public --source zenodo_bapatla --name baseline-pretrained-bapatla-val
 python eval/run.py --labels data/splits/public/val.csv --image-root data/public --source npds --exclude-conditions augmented --name baseline-pretrained-npds-val

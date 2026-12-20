@@ -33,5 +33,19 @@ Known limits (to fix in Phase 2 by fine-tuning):
 - The OCR reads two-row plates as a single image; accuracy on them is unknown.
 - OCR confidence is the weakest character slot (including padding slots), which is conservative.
 
+## OCR baselines (ACC-05, evaluation only)
+
+Used only in `eval/` to compare against; not part of the app and not shipped. Results:
+`eval/results/README.md`.
+
+| Engine | Version | Code licence | Weights licence |
+|---|---|---|---|
+| [EasyOCR](https://github.com/JaidedAI/EasyOCR), English model | 1.7.2 | Apache-2.0 | Apache-2.0 (downloaded by the package) |
+| [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) `PP-OCRv5_mobile_rec` | paddleocr 3.8.0, paddlepaddle 3.3.1 | Apache-2.0 | Apache-2.0 |
+| [Tesseract](https://github.com/tesseract-ocr/tesseract) (UB Mannheim Windows build), `eng` | 5.4.0.20240606 | Apache-2.0 | Apache-2.0 |
+
+All are compatible with AGPL-3.0-or-later. PaddleOCR rec is the second OCR candidate for
+fine-tuning (ACC-07).
+
 Checked so far: the pipeline reads synthetic plates drawn by `core/tests/synthetic.py`;
 the real-photo sanity check is MVP-08.
