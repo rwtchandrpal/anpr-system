@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from gate_api.config import settings
-from gate_api.routers import auth, users
+from gate_api.routers import auth, entries, users, vehicles
 
 _WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
@@ -37,6 +37,8 @@ def create_app() -> FastAPI:
 
     api.include_router(auth.router)
     api.include_router(users.router)
+    api.include_router(vehicles.router)
+    api.include_router(entries.router)
     app.include_router(api)
     return app
 

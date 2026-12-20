@@ -106,3 +106,13 @@ def guard_client(client: TestClient, make_user) -> TestClient:
     make_user("guard1", "guard")
     login(client, "guard1")
     return client
+
+
+@pytest.fixture(autouse=True)
+def media_dir(tmp_path, monkeypatch) -> Path:
+    """Each test stores images in its own temporary folder."""
+    from gate_api.config import settings
+
+    path = tmp_path / "media"
+    monkeypatch.setattr(settings, "media_dir", str(path))
+    return path

@@ -473,6 +473,8 @@ Base path `/api`. JSON unless noted. **Roles**: G = guard, A = admin, W = worker
 | POST | `/worker/entries` | W | Worker posts a read + crop (multipart) | R-7 |
 | POST | `/worker/heartbeat` | W | Camera/worker alive, fps, queue size | G-9 |
 
+Vehicle import accepts `.csv` (UTF-8) and `.xlsx` with at least `plate` and `owner_name` columns (also `category`, `department`, `valid_until`, `notes`); rows with any error are listed and never imported. Blocking a vehicle needs a `block_reason`. Guards' "today" is the local calendar day (`LOCAL_TIMEZONE`, default `Asia/Kolkata`).
+
 Reports accept `from`, `to` and `format=csv`. Validation errors return `422` with field details; nothing leaks a stack trace.
 
 **SSE events** (`text/event-stream`, one stream per logged-in browser):

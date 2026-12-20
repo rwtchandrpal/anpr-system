@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     confidence_threshold: float = 0.80
     duplicate_window_seconds: int = 120
     unresolved_after_minutes: int = 10
+    local_timezone: str = "Asia/Kolkata"
+    max_upload_mb: int = 8
 
     # Login sessions (architecture §10).
     session_idle_hours: int = 12
