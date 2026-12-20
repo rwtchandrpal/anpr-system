@@ -1,8 +1,8 @@
 import DirectionsCarFilledIcon from "@mui/icons-material/DirectionsCarFilled";
 import { Box, Typography } from "@mui/material";
 
-/** App logo: icon tile plus name. `light` is for dark backgrounds. */
-export default function BrandMark({ light = false }: { light?: boolean }) {
+/** App logo: icon tile plus name. `light` is for dark backgrounds; `compact` shows the icon only. */
+export default function BrandMark({ light = false, compact = false }: { light?: boolean; compact?: boolean }) {
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
       <Box
@@ -20,7 +20,7 @@ export default function BrandMark({ light = false }: { light?: boolean }) {
       >
         <DirectionsCarFilledIcon sx={{ fontSize: 20 }} />
       </Box>
-      <Box sx={{ lineHeight: 1.1 }}>
+      <Box sx={{ lineHeight: 1.1, display: compact ? "none" : "block", whiteSpace: "nowrap" }}>
         <Typography
           component="div"
           sx={{ fontWeight: 800, fontSize: 16, color: light ? "#fff" : "text.primary" }}

@@ -538,12 +538,12 @@ Routers stay thin; rules live in `services/` so they can be unit-tested without 
 
 One React app (Vite + TypeScript), **MUI** components, **React Router**, **TanStack Query** for API data, **Recharts** for reports, the browser `EventSource` for SSE.
 
-Look and layout: one MUI theme (`frontend/src/theme.ts`) holds the colours, type and component styles. Admins get a dark left sidebar (a slide-out menu on narrow screens) grouped as Gate, Records and Administration; guards get a top bar only. Every admin page starts with a shared `PageHeader` (title, one-line help, actions). The guard screen puts the decision card on the left and the photo/typed-plate panel and today's list on the right (stacked on small screens); the plate is drawn like an Indian number plate and is never cut off.
+Look and layout: one MUI theme (`frontend/src/theme.ts`) holds the colours, type and component styles. Admins get a dark left sidebar (a slide-out menu on narrow screens) grouped as Gate, Records and Administration; a button at its foot collapses it to an icon rail (labels as tooltips), remembered in the browser; guards get a top bar only. Every admin page starts with a shared `PageHeader` (title, one-line help, actions). The guard screen puts the decision card on the left and the photo/typed-plate panel and today's list on the right (stacked on small screens); the plate is drawn like an Indian number plate and is never cut off.
 
 | Route | Role | Content |
 |---|---|---|
 | `/login` | — | Login |
-| `/guard` | G | Live card (big Allow green / Check amber, plate, crop, reason, time), alert sound on Check, visitor form (purpose pick-list + note), correct-plate field, Allowed / Turned away buttons, today's recent entries, camera status banner, photo upload (Phase 1) |
+| `/guard` | G | Live card (big Allow green / Check amber, plate, crop, reason, time), alert sound on Check, visitor form (purpose pick-list + note), correct-plate field, Allowed / Turned away buttons, today's recent entries, camera status in the top bar (icon plus short label such as "Camera offline"; the full message shows on hover, focus or tap), photo upload (Phase 1) |
 | `/admin/entries` | A | Search with filters, entry detail drawer with crop and audit trail, CSV export |
 | `/admin/vehicles` | A | Registered vehicles table, add/edit/block, CSV/Excel import with preview |
 | `/admin/reports` | A | Per day, per hour, registered vs visitor, purposes; date range; each chart has a table view and CSV download. Admin pages load on demand so the guard screen stays small |

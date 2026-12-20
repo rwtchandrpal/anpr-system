@@ -1,4 +1,6 @@
 import AssessmentOutlinedIcon from "@mui/icons-material/AssessmentOutlined";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import DirectionsCarOutlinedIcon from "@mui/icons-material/DirectionsCarOutlined";
 import HistoryOutlinedIcon from "@mui/icons-material/HistoryOutlined";
 import LogoutIcon from "@mui/icons-material/Logout";
@@ -23,6 +25,7 @@ import {
   Menu,
   MenuItem,
   Toolbar,
+  Tooltip,
   Typography,
   useMediaQuery,
   useTheme,
@@ -32,8 +35,12 @@ import { NavLink, Outlet, useLocation } from "react-router";
 import { useLogout, useMe } from "../auth";
 import { SIDEBAR } from "../theme";
 import BrandMark from "./BrandMark";
+import { TopBarSlotContext } from "./TopBar";
 
 const SIDEBAR_WIDTH = 248;
+const RAIL_WIDTH = 76;
+/** Browser setting (not personal data): whether the admin sidebar is collapsed. */
+const COLLAPSED_KEY = "gate.sidebarCollapsed";
 
 interface Link {
   to: string;
@@ -73,7 +80,15 @@ function initials(name: string) {
     .join("");
 }
 
-function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+interface SidebarProps {
+  onNavigate?: () => void;
+  /** Icons only, labels in tooltips. */
+  collapsed?: boolean;
+  /** Shows the collapse / expand button when given. */
+  onToggle?: () => void;
+}
+
+function Sidebar({ onNavigate, collapsed = false, onToggle }: SidebarProps) {
   return (
     <Box
       sx={{
@@ -82,56 +97,118 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         color: SIDEBAR.text,
         display: "flex",
         flexDirection: "column",
+        overflowX: "hidden",
       }}
     >
-      <Box sx={{ px: 2.5, py: 2.5 }}>
-        <BrandMark light />
+      <Box
+        sx={{
+          px: collapsed ? 0 : 2.5,
+          py: 2.5,
+          display: "flex",
+          justifyContent: collapsed ? "center" : "flex-start",
+        }}
+      >
+        <BrandMark light compact={collapsed} />
       </Box>
-      <Box component="nav" aria-label="Main" sx={{ flex: 1, overflowY: "auto", px: 1.5, pb: 2 }}>
-        {ADMIN_NAV.map((group) => (
+      <Box
+        component="nav"
+        aria-label="Main"
+        sx={{ flex: 1, overflowY: "auto", overflowX: "hidden", px: 1.5, pb: 2 }}
+      >
+        {ADMIN_NAV.map((group, index) => (
           <Box key={group.heading} sx={{ mt: 1.5 }}>
-            <Typography
-              variant="overline"
-              component="div"
-              sx={{ px: 1.5, color: SIDEBAR.muted, lineHeight: 2.4 }}
-            >
-              {group.heading}
-            </Typography>
+            {collapsed ? (
+              index > 0 && (
+                <Divider sx={{ borderColor: "rgba(255,255,255,0.08)", mx: 1, mb: 1.5 }} />
+              )
+            ) : (
+              <Typography
+                variant="overline"
+                component="div"
+                sx={{ px: 1.5, color: SIDEBAR.muted, lineHeight: 2.4, whiteSpace: "nowrap" }}
+              >
+                {group.heading}
+              </Typography>
+            )}
             <List disablePadding>
               {group.links.map((link) => (
-                <ListItemButton
+                <Tooltip
                   key={link.to}
-                  component={NavLink}
-                  to={link.to}
-                  onClick={onNavigate}
-                  sx={{
-                    mb: 0.25,
-                    py: 0.9,
-                    color: SIDEBAR.text,
-                    "&:hover": { bgcolor: SIDEBAR.hover },
-                    "& .MuiListItemIcon-root": { color: SIDEBAR.muted, minWidth: 36 },
-                    "&.active": {
-                      bgcolor: SIDEBAR.active,
-                      color: SIDEBAR.activeText,
-                      "& .MuiListItemIcon-root": { color: SIDEBAR.accent },
-                    },
-                  }}
+                  title={collapsed ? link.label : ""}
+                  placement="right"
+                  disableInteractive
                 >
-                  <ListItemIcon>{link.icon}</ListItemIcon>
-                  <ListItemText
-                    primary={link.label}
-                    slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } } }}
-                  />
-                </ListItemButton>
+                  <ListItemButton
+                    component={NavLink}
+                    to={link.to}
+                    onClick={onNavigate}
+                    aria-label={collapsed ? link.label : undefined}
+                    sx={{
+                      mb: 0.25,
+                      py: 0.9,
+                      justifyContent: collapsed ? "center" : "flex-start",
+                      color: SIDEBAR.text,
+                      "&:hover": { bgcolor: SIDEBAR.hover },
+                      "& .MuiListItemIcon-root": { color: SIDEBAR.muted, minWidth: 36 },
+                      "&.active": {
+                        bgcolor: SIDEBAR.active,
+                        color: SIDEBAR.activeText,
+                        "& .MuiListItemIcon-root": { color: SIDEBAR.accent },
+                      },
+                    }}
+                  >
+                    <ListItemIcon sx={collapsed ? { minWidth: "0 !important" } : undefined}>
+                      {link.icon}
+                    </ListItemIcon>
+                    {!collapsed && (
+                      <ListItemText
+                        primary={link.label}
+                        slotProps={{
+                          primary: { sx: { fontSize: 14, fontWeight: 500, whiteSpace: "nowrap" } },
+                        }}
+                      />
+                    )}
+                  </ListItemButton>
+                </Tooltip>
               ))}
             </List>
           </Box>
         ))}
       </Box>
-      <Box sx={{ px: 2.5, py: 2, borderTop: "1px solid rgba(255,255,255,0.08)" }}>
-        <Typography sx={{ fontSize: 12, color: SIDEBAR.muted }}>
-          The system advises. The guard decides.
-        </Typography>
+      <Box
+        sx={{
+          px: collapsed ? 1 : 2,
+          py: 1.5,
+          borderTop: "1px solid rgba(255,255,255,0.08)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: collapsed ? "center" : "space-between",
+          gap: 1,
+        }}
+      >
+        {!collapsed && (
+          <Typography sx={{ fontSize: 12, color: SIDEBAR.muted, pl: 0.5 }}>
+            The system advises. The guard decides.
+          </Typography>
+        )}
+        {onToggle && (
+          <Tooltip title={collapsed ? "Expand menu" : "Collapse menu"} placement="right">
+            <IconButton
+              onClick={onToggle}
+              aria-label={collapsed ? "Expand menu" : "Collapse menu"}
+              aria-expanded={!collapsed}
+              size="small"
+              sx={{
+                color: SIDEBAR.text,
+                border: "1px solid rgba(255,255,255,0.12)",
+                flexShrink: 0,
+                "&:hover": { bgcolor: SIDEBAR.hover },
+              }}
+            >
+              {collapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
+            </IconButton>
+          </Tooltip>
+        )}
       </Box>
     </Box>
   );
@@ -163,6 +240,15 @@ export default function AppShell() {
   const wide = useMediaQuery(theme.breakpoints.up("lg"));
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [collapsed, setCollapsed] = useState(
+    () => window.localStorage.getItem(COLLAPSED_KEY) === "1",
+  );
+  const toggleSidebar = () =>
+    setCollapsed((was) => {
+      window.localStorage.setItem(COLLAPSED_KEY, was ? "0" : "1");
+      return !was;
+    });
 
   const isAdmin = user?.role === "admin";
   const name = user?.display_name || user?.username || "";
@@ -176,9 +262,17 @@ export default function AppShell() {
         (wide ? (
           <Box
             component="aside"
-            sx={{ width: SIDEBAR_WIDTH, flexShrink: 0, position: "sticky", top: 0, height: "100vh" }}
+            sx={{
+              width: collapsed ? RAIL_WIDTH : SIDEBAR_WIDTH,
+              flexShrink: 0,
+              position: "sticky",
+              top: 0,
+              height: "100vh",
+              transition: "width 200ms ease",
+              "@media (prefers-reduced-motion: reduce)": { transition: "none" },
+            }}
           >
-            <Sidebar />
+            <Sidebar collapsed={collapsed} onToggle={toggleSidebar} />
           </Box>
         ) : (
           <Drawer
@@ -224,6 +318,7 @@ export default function AppShell() {
               </Box>
             </Typography>
             <Box sx={{ flexGrow: 1 }} />
+            <Box ref={setSlot} sx={{ display: "flex", alignItems: "center", gap: 1 }} />
             <Clock />
             {user && (
               <>
@@ -285,7 +380,9 @@ export default function AppShell() {
               </Box>
             }
           >
-            <Outlet />
+            <TopBarSlotContext.Provider value={slot}>
+              <Outlet />
+            </TopBarSlotContext.Provider>
           </Suspense>
         </Box>
       </Box>

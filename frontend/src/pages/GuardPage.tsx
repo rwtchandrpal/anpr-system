@@ -4,6 +4,7 @@ import FiberManualRecordIcon from "@mui/icons-material/FiberManualRecord";
 import KeyboardIcon from "@mui/icons-material/Keyboard";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import PhotoCameraIcon from "@mui/icons-material/PhotoCamera";
+import VideocamIcon from "@mui/icons-material/Videocam";
 import VideocamOffIcon from "@mui/icons-material/VideocamOff";
 import VolumeUpIcon from "@mui/icons-material/VolumeUp";
 import {
@@ -20,6 +21,7 @@ import {
   ListItemText,
   Stack,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -28,6 +30,7 @@ import { enableSound, playCheckAlert, soundBlocked } from "../alert";
 import { ApiError, get, post, type CameraStatus, type Entry, type Health, type Page } from "../api";
 import CheckActions from "../components/CheckActions";
 import DecisionCard from "../components/DecisionCard";
+import { TopBarItem } from "../components/TopBar";
 import { useLiveEvents } from "../live";
 import { OUTCOMES, formatTime } from "../text";
 import { PLATE_FONT } from "../theme";
@@ -97,6 +100,43 @@ function screen(state: Screen, action: Action): Screen {
         ? { current: queue[0], queue: queue.slice(1), passed: null }
         : state;
   }
+}
+
+/**
+ * Camera status for the top bar: icon plus a short label (never colour alone); hover, focus or
+ * a tap shows the full message. Nothing shows when no camera is set up (photo upload only).
+ */
+function CameraStatusPill({ cameras }: { cameras: CameraStatus[] }) {
+  if (cameras.length === 0) return null;
+  const offline = cameras.filter((c) => !c.online);
+  const down = offline.length > 0;
+  const label = !down
+    ? cameras.length === 1
+      ? "Camera on"
+      : `${cameras.length} cameras on`
+    : cameras.length === 1
+      ? "Camera offline"
+      : `${offline.length} of ${cameras.length} cameras offline`;
+  const detail = down
+    ? `${offline.map((c) => `Camera "${c.name}"`).join(", ")} ${
+        offline.length === 1 ? "is" : "are"
+      } offline. Check every vehicle manually.`
+    : `${cameras.map((c) => `"${c.name}"`).join(", ")} working.`;
+  return (
+    <Tooltip title={detail} enterTouchDelay={0} arrow>
+      <Chip
+        role="status"
+        aria-live="polite"
+        aria-label={detail}
+        tabIndex={0}
+        icon={down ? <VideocamOffIcon /> : <VideocamIcon />}
+        label={label}
+        color={down ? "error" : "success"}
+        variant={down ? "filled" : "outlined"}
+        sx={{ fontWeight: 700, "& .MuiChip-icon": { fontSize: 20 } }}
+      />
+    </Tooltip>
+  );
 }
 
 export default function GuardPage() {
@@ -212,7 +252,6 @@ export default function GuardPage() {
   }
 
   const modelsDown = health.data && !health.data.models.loaded;
-  const offline = [...live.cameras.values()].filter((c) => !c.online);
   const stale = live.state === "stale";
   const uploadError = recognise.error instanceof ApiError ? recognise.error.message : null;
   const manualError =
@@ -223,11 +262,9 @@ export default function GuardPage() {
 
   return (
     <Stack spacing={2}>
-      {offline.map((camera) => (
-        <Alert key={camera.camera_id} severity="error" icon={<VideocamOffIcon />} sx={big}>
-          Camera "{camera.name}" is offline. Check every vehicle manually.
-        </Alert>
-      ))}
+      <TopBarItem>
+        <CameraStatusPill cameras={[...live.cameras.values()]} />
+      </TopBarItem>
       {modelsDown && (
         <Alert severity="error" sx={big}>
           Plate recognition is not available. Check every vehicle manually.
