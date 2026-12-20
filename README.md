@@ -74,7 +74,16 @@ npm install
 npm run dev
 ```
 
-Model dependencies (Ultralytics, ONNX Runtime) are optional: `pip install -e "./core[ml]"`.
+Recognition models: install the optional model dependencies and download the pretrained
+weights (about 11 MB, into `models/`, git-ignored; see `ml/README.md` for licences):
+
+```powershell
+pip install -e "./core[ml]"
+python ml/scripts/get_models.py
+```
+
+Without them the API still runs, but `/api/recognitions` answers 503 and `/api/health` says the
+models are not loaded.
 
 ## Licence
 

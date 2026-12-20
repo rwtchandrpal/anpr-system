@@ -160,10 +160,12 @@ State codes, and later RTO tables, live in data files under `core/src/anpr_core/
 
 ```
 models/                      # git-ignored; path set by MODEL_DIR
-  manifest.json              # active detector/recogniser, versions, input sizes, thresholds
-  detector/det-yolo11n-v3.onnx
-  ocr/ocr-fpo-v2.onnx
+  manifest.json              # active detector/recogniser: type, version, file, sha256, input sizes, thresholds
+  detector/yolo-v9-t-384-license-plates-end2end.onnx
+  ocr/cct_xs_v2_global.onnx
 ```
+
+`ml/scripts/get_models.py` downloads the files (checking pinned SHA-256 hashes) and writes the manifest; `anpr_core.models.load_pipeline(MODEL_DIR)` builds the pipeline from it. The manifest `type` picks the adapter (`yolo_v9_end2end` → `detect/yolo_onnx.py`, `fast_plate_ocr` → `ocr/fast_plate.py`). The MVP models and their licences are listed in `ml/README.md`.
 
 Every entry stores `model_version`, so results in the database can be traced to the exact models (and used as an evaluation log).
 
@@ -172,7 +174,7 @@ Every entry stores `model_version`, so results in the database can be traced to 
 ```
 core/src/anpr_core/
   types.py          # PlateBox, TextRead, PlateRead
-  config.py         # load manifest.json, thresholds
+  models.py         # load manifest.json and build the Pipeline
   detect/           # Detector protocol, yolo_onnx.py
   rectify.py
   enhance.py
