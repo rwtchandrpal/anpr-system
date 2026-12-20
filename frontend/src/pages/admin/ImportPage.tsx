@@ -16,6 +16,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router";
 import { ApiError, post, type ImportResult } from "../../api";
+import PageHeader from "../../components/PageHeader";
 
 export default function ImportPage() {
   const client = useQueryClient();
@@ -36,9 +37,10 @@ export default function ImportPage() {
 
   return (
     <Stack spacing={2} sx={{ maxWidth: 1000 }}>
-      <Typography variant="h5" component="h1">
-        Import vehicles
-      </Typography>
+      <PageHeader
+        title="Import vehicles"
+        subtitle="Add or update many registered vehicles at once from a CSV or Excel file."
+      />
       <Card>
         <CardContent>
           <Stack spacing={2}>

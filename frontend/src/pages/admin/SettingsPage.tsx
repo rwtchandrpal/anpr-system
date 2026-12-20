@@ -17,6 +17,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useState } from "react";
 import { ApiError, get, patch, post, type PurposeAdmin, type Settings } from "../../api";
+import PageHeader from "../../components/PageHeader";
 
 const FIELDS: { key: keyof Settings; label: string; help: string; step: number }[] = [
   {
@@ -223,9 +224,7 @@ function Purposes() {
 export default function SettingsPage() {
   return (
     <Stack spacing={2}>
-      <Typography variant="h5" component="h1">
-        Settings
-      </Typography>
+      <PageHeader title="Settings" subtitle="Recognition, data keeping and visitor purposes." />
       <SettingsForm />
       <Purposes />
     </Stack>

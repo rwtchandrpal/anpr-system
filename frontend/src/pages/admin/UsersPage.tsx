@@ -16,13 +16,13 @@ import {
   TableHead,
   TableRow,
   TextField,
-  Typography,
 } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { ApiError, get, patch, post, type Role, type User } from "../../api";
 import { useMe } from "../../auth";
 import { formatDateTime } from "../../text";
+import PageHeader from "../../components/PageHeader";
 
 function CreateUserDialog({ onClose }: { onClose: () => void }) {
   const client = useQueryClient();
@@ -154,14 +154,15 @@ export default function UsersPage() {
 
   return (
     <Stack spacing={2} sx={{ maxWidth: 1000 }}>
-      <Stack direction="row" sx={{ alignItems: "center" }}>
-        <Typography variant="h5" component="h1" sx={{ flexGrow: 1 }}>
-          Users
-        </Typography>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={() => setCreating(true)}>
-          Add user
-        </Button>
-      </Stack>
+      <PageHeader
+        title="Users"
+        subtitle="Guard and admin accounts. Turn off an account instead of sharing passwords."
+        actions={
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setCreating(true)}>
+            Add user
+          </Button>
+        }
+      />
       {toggle.error instanceof ApiError && <Alert severity="error">{toggle.error.message}</Alert>}
       <Card>
         <Table size="small">

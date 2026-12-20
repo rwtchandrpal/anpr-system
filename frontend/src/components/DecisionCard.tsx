@@ -15,7 +15,7 @@ export default function DecisionCard({ entry, children }: { entry: Entry; childr
 
   return (
     <Card
-      sx={{ border: 6, borderColor: `${color}.main` }}
+      sx={{ borderWidth: 3, borderColor: `${color}.main`, overflow: "hidden" }}
       role="status"
       aria-live="assertive"
       aria-label={`${allow ? "Allow" : "Check"}: ${reasonText(entry.decision_reason)}`}
@@ -23,52 +23,114 @@ export default function DecisionCard({ entry, children }: { entry: Entry; childr
       <Box
         sx={{
           bgcolor: `${color}.main`,
+          backgroundImage: "linear-gradient(90deg, rgba(255,255,255,0.08), rgba(255,255,255,0))",
           color: "common.white",
           display: "flex",
           alignItems: "center",
-          gap: 2,
-          px: 3,
-          py: 2,
+          gap: 2.5,
+          px: { xs: 2.5, md: 4 },
+          py: { xs: 2, md: 2.5 },
         }}
       >
-        <Icon sx={{ fontSize: 72 }} />
-        <Typography sx={{ fontSize: { xs: 48, md: 72 }, fontWeight: 800, lineHeight: 1 }}>
-          {allow ? "ALLOW" : "CHECK"}
-        </Typography>
+        <Box
+          sx={{
+            width: { xs: 64, md: 84 },
+            height: { xs: 64, md: 84 },
+            borderRadius: "50%",
+            bgcolor: "rgba(255,255,255,0.18)",
+            display: "grid",
+            placeItems: "center",
+            flexShrink: 0,
+          }}
+        >
+          <Icon sx={{ fontSize: { xs: 44, md: 60 } }} />
+        </Box>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography sx={{ fontSize: { xs: 44, md: 68 }, fontWeight: 800, lineHeight: 1, letterSpacing: 1 }}>
+            {allow ? "ALLOW" : "CHECK"}
+          </Typography>
+          <Typography sx={{ fontSize: { xs: 18, md: 22 }, fontWeight: 500, opacity: 0.95, mt: 0.5 }}>
+            {reasonText(entry.decision_reason)}
+          </Typography>
+        </Box>
         <Box sx={{ flexGrow: 1 }} />
-        <Typography sx={{ fontSize: 24 }}>{formatTime(entry.captured_at)}</Typography>
+        <Box sx={{ textAlign: "right", display: { xs: "none", sm: "block" } }}>
+          <Typography sx={{ fontSize: 13, opacity: 0.85, textTransform: "uppercase", letterSpacing: 1 }}>
+            Captured
+          </Typography>
+          <Typography sx={{ fontSize: 26, fontWeight: 700 }}>{formatTime(entry.captured_at)}</Typography>
+        </Box>
       </Box>
-      <CardContent>
-        <Stack direction={{ xs: "column", md: "row" }} spacing={3} sx={{ alignItems: "center" }}>
+      <CardContent sx={{ p: { xs: 2.5, md: 4 } }}>
+        <Stack direction={{ xs: "column", md: "row" }} spacing={4} sx={{ alignItems: { md: "center" } }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography
+            <Typography variant="overline" color="text.secondary" component="div">
+              Number plate
+            </Typography>
+            <Box
               sx={{
-                fontFamily: PLATE_FONT,
-                fontSize: { xs: 44, md: 64 },
-                fontWeight: 700,
-                letterSpacing: 4,
+                display: "inline-flex",
+                alignItems: "stretch",
+                border: "3px solid #0f172a",
+                borderRadius: 2,
+                bgcolor: "#fff",
+                overflow: "hidden",
+                maxWidth: "100%",
+                mt: 0.5,
               }}
             >
-              {entry.plate || "— — —"}
-            </Typography>
-            <Typography sx={{ fontSize: 28, fontWeight: 600 }}>
-              {reasonText(entry.decision_reason)}
-            </Typography>
-            {vehicle && (
-              <Typography sx={{ fontSize: 22 }} color="text.secondary">
-                {vehicle.owner_name} · {vehicle.category}
-                {vehicle.department ? ` · ${vehicle.department}` : ""}
-                {vehicle.block_reason ? ` · Reason: ${vehicle.block_reason}` : ""}
+              <Box
+                aria-hidden
+                sx={{
+                  bgcolor: "#1d4ed8",
+                  color: "#fff",
+                  fontWeight: 800,
+                  fontSize: 14,
+                  px: 1,
+                  display: "flex",
+                  alignItems: "flex-end",
+                  pb: 1,
+                }}
+              >
+                IND
+              </Box>
+              <Typography
+                sx={{
+                  fontFamily: PLATE_FONT,
+                  fontSize: { xs: 30, sm: 44, md: 58 },
+                  fontWeight: 700,
+                  letterSpacing: { xs: 2, md: 4 },
+                  px: { xs: 1.25, md: 2.5 },
+                  py: 0.25,
+                  // Never hide part of the plate: wrap if it truly does not fit.
+                  overflowWrap: "anywhere",
+                }}
+              >
+                {entry.plate || "— — —"}
               </Typography>
+            </Box>
+            {vehicle && (
+              <Box sx={{ mt: 2.5 }}>
+                <Typography sx={{ fontSize: 24, fontWeight: 700 }}>{vehicle.owner_name}</Typography>
+                <Typography sx={{ fontSize: 20, textTransform: "capitalize" }} color="text.secondary">
+                  {vehicle.category}
+                  {vehicle.department ? ` · ${vehicle.department}` : ""}
+                </Typography>
+                {vehicle.block_reason && (
+                  <Typography sx={{ fontSize: 20, color: "error.main", fontWeight: 600, mt: 0.5 }}>
+                    Reason: {vehicle.block_reason}
+                  </Typography>
+                )}
+              </Box>
             )}
             {entry.suggested_vehicle && (
-              <Typography sx={{ fontSize: 22 }}>
-                Did you mean <b>{entry.suggested_vehicle.plate}</b>?
+              <Typography sx={{ fontSize: 22, mt: 2 }}>
+                Did you mean <b style={{ fontFamily: PLATE_FONT }}>{entry.suggested_vehicle.plate}</b>?
               </Typography>
             )}
             {entry.decision === "check" && (
-              <Typography sx={{ fontSize: 18, mt: 1 }} color="text.secondary">
-                Status: {OUTCOMES[entry.outcome]}
+              <Typography sx={{ fontSize: 18, mt: 1.5 }} color="text.secondary">
+                Status: <b>{OUTCOMES[entry.outcome]}</b>
               </Typography>
             )}
           </Box>
@@ -77,7 +139,14 @@ export default function DecisionCard({ entry, children }: { entry: Entry; childr
               component="img"
               src={cropUrl(entry)}
               alt={`Plate photo, read as ${entry.plate ?? "unreadable"}`}
-              sx={{ maxWidth: 360, width: "100%", border: 1, borderColor: "grey.400" }}
+              sx={{
+                maxWidth: 380,
+                width: "100%",
+                borderRadius: 2,
+                border: 1,
+                borderColor: "divider",
+                boxShadow: "0 4px 16px rgba(15,23,42,0.08)",
+              }}
             />
           )}
         </Stack>

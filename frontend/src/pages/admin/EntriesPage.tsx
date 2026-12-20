@@ -24,6 +24,7 @@ import EntryDrawer from "../../components/EntryDrawer";
 import Pager from "../../components/PagedTable";
 import { OUTCOMES, formatDateTime, reasonText } from "../../text";
 import { PLATE_FONT } from "../../theme";
+import PageHeader from "../../components/PageHeader";
 
 export default function EntriesPage() {
   const [from, setFrom] = useState("");
@@ -57,14 +58,33 @@ export default function EntriesPage() {
 
   return (
     <Stack spacing={2}>
-      <Typography variant="h5" component="h1">
-        Entries
-      </Typography>
+      <PageHeader
+        title="Entries"
+        subtitle="Every vehicle seen at the gate. Click a row to see the photo and history."
+        actions={
+          <>
+            <Button
+              variant="outlined"
+              component="a"
+              href={`/api/entries/export.csv${query(filters)}`}
+              startIcon={<DownloadIcon />}
+            >
+              Export CSV
+            </Button>
+            <Button
+              variant="outlined"
+              component="a"
+              href={`/api/entries/export.csv${query({ ...filters, include_reads: "true" })}`}
+              title="Adds raw and corrected reads, for picking training samples"
+            >
+              CSV with reads
+            </Button>
+          </>
+        }
+      />
       <Box
         sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}
         component="form"
-        
-        
         onSubmit={(e: React.FormEvent) => {
           e.preventDefault();
           setSearch(q.trim());
@@ -90,20 +110,6 @@ export default function EntriesPage() {
         />
         <Button type="submit" variant="contained">
           Search
-        </Button>
-        <Button
-          component="a"
-          href={`/api/entries/export.csv${query(filters)}`}
-          startIcon={<DownloadIcon />}
-        >
-          Export CSV
-        </Button>
-        <Button
-          component="a"
-          href={`/api/entries/export.csv${query({ ...filters, include_reads: "true" })}`}
-          title="Adds raw and corrected reads, for picking training samples"
-        >
-          CSV with reads
         </Button>
       </Box>
       {search && entries.data && (

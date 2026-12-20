@@ -9,13 +9,13 @@ import {
   TableHead,
   TableRow,
   TextField,
-  Typography,
 } from "@mui/material";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { get, query, type AuditItem, type Page, type User } from "../../api";
 import Pager from "../../components/PagedTable";
 import { formatDateTime } from "../../text";
+import PageHeader from "../../components/PageHeader";
 
 const ACTIONS = [
   ["", "All actions"],
@@ -62,9 +62,10 @@ export default function AuditPage() {
 
   return (
     <Stack spacing={2}>
-      <Typography variant="h5" component="h1">
-        Audit log
-      </Typography>
+      <PageHeader
+        title="Audit log"
+        subtitle="Who did what and when: logins, corrections, exports and settings changes."
+      />
       <Stack direction="row" sx={{ flexWrap: "wrap", gap: 2 }}>
         <TextField select size="small" label="Action" value={action} onChange={set(setAction)} sx={{ width: 200 }}>
           {ACTIONS.map(([value, label]) => (

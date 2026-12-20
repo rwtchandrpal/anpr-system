@@ -13,7 +13,6 @@ import {
   TableHead,
   TableRow,
   TextField,
-  Typography,
 } from "@mui/material";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -22,6 +21,7 @@ import { get, query, type Page, type Vehicle } from "../../api";
 import Pager from "../../components/PagedTable";
 import VehicleDialog from "../../components/VehicleDialog";
 import { PLATE_FONT } from "../../theme";
+import PageHeader from "../../components/PageHeader";
 
 const STATUS_COLOR = { active: "success", inactive: "default", blocked: "error" } as const;
 
@@ -44,17 +44,25 @@ export default function VehiclesPage() {
 
   return (
     <Stack spacing={2}>
-      <Stack direction="row" spacing={2} sx={{ alignItems: "center", flexWrap: "wrap" }}>
-        <Typography variant="h5" component="h1" sx={{ flexGrow: 1 }}>
-          Registered vehicles
-        </Typography>
-        <Button component={Link} to="/admin/vehicles/import" startIcon={<UploadFileIcon />}>
-          Import CSV / Excel
-        </Button>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={() => setEditing("new")}>
-          Add vehicle
-        </Button>
-      </Stack>
+      <PageHeader
+        title="Registered vehicles"
+        subtitle="Only active vehicles on this list can get an Allow at the gate."
+        actions={
+          <>
+            <Button
+              variant="outlined"
+              component={Link}
+              to="/admin/vehicles/import"
+              startIcon={<UploadFileIcon />}
+            >
+              Import CSV / Excel
+            </Button>
+            <Button variant="contained" startIcon={<AddIcon />} onClick={() => setEditing("new")}>
+              Add vehicle
+            </Button>
+          </>
+        }
+      />
       <Stack direction="row" spacing={2}>
         <TextField
           label="Search plate or owner"

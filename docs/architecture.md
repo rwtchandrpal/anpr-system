@@ -538,6 +538,8 @@ Routers stay thin; rules live in `services/` so they can be unit-tested without 
 
 One React app (Vite + TypeScript), **MUI** components, **React Router**, **TanStack Query** for API data, **Recharts** for reports, the browser `EventSource` for SSE.
 
+Look and layout: one MUI theme (`frontend/src/theme.ts`) holds the colours, type and component styles. Admins get a dark left sidebar (a slide-out menu on narrow screens) grouped as Gate, Records and Administration; guards get a top bar only. Every admin page starts with a shared `PageHeader` (title, one-line help, actions). The guard screen puts the decision card on the left and the photo/typed-plate panel and today's list on the right (stacked on small screens); the plate is drawn like an Indian number plate and is never cut off.
+
 | Route | Role | Content |
 |---|---|---|
 | `/login` | — | Login |

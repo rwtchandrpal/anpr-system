@@ -27,6 +27,7 @@ import {
 } from "recharts";
 import { get, query, type DailyRow, type HourRow, type PurposeRow, type Summary } from "../../api";
 import { OUTCOMES } from "../../text";
+import PageHeader from "../../components/PageHeader";
 
 // Validated categorical slots 1-3 (dataviz default palette, light surface), fixed by entity.
 const COLORS = { registered: "#257de0", visitor: "#f47230", unknown: "#00b894" };
@@ -47,8 +48,12 @@ function Tile({ label, value }: { label: string; value: number | string }) {
   return (
     <Card sx={{ flex: "1 1 160px" }}>
       <CardContent>
-        <Typography color="text.secondary">{label}</Typography>
-        <Typography sx={{ fontSize: 36, fontWeight: 700 }}>{value}</Typography>
+        <Typography sx={{ fontSize: 13, fontWeight: 600, color: "text.secondary" }}>
+          {label}
+        </Typography>
+        <Typography sx={{ fontSize: 32, fontWeight: 750, letterSpacing: -0.5, mt: 0.5 }}>
+          {value}
+        </Typography>
       </CardContent>
     </Card>
   );
@@ -113,27 +118,30 @@ export default function ReportsPage() {
 
   return (
     <Stack spacing={2}>
-      <Typography variant="h5" component="h1">
-        Reports
-      </Typography>
-      <Stack direction="row" spacing={2}>
-        <TextField
-          label="From"
-          type="date"
-          size="small"
-          value={from}
-          onChange={(e) => setFrom(e.target.value)}
-          slotProps={{ inputLabel: { shrink: true } }}
-        />
-        <TextField
-          label="To"
-          type="date"
-          size="small"
-          value={to}
-          onChange={(e) => setTo(e.target.value)}
-          slotProps={{ inputLabel: { shrink: true } }}
-        />
-      </Stack>
+      <PageHeader
+        title="Reports"
+        subtitle="Traffic at the gate over the chosen dates."
+        actions={
+          <Stack direction="row" spacing={1.5}>
+            <TextField
+              label="From"
+              type="date"
+              size="small"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+              slotProps={{ inputLabel: { shrink: true } }}
+            />
+            <TextField
+              label="To"
+              type="date"
+              size="small"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+              slotProps={{ inputLabel: { shrink: true } }}
+            />
+          </Stack>
+        }
+      />
       {(summary.isError || daily.isError) && (
         <Typography color="error">Could not load reports for this range.</Typography>
       )}

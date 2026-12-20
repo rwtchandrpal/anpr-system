@@ -1,4 +1,8 @@
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DirectionsCarOutlinedIcon from "@mui/icons-material/DirectionsCarOutlined";
+import FiberManualRecordIcon from "@mui/icons-material/FiberManualRecord";
 import KeyboardIcon from "@mui/icons-material/Keyboard";
+import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import PhotoCameraIcon from "@mui/icons-material/PhotoCamera";
 import VideocamOffIcon from "@mui/icons-material/VideocamOff";
 import VolumeUpIcon from "@mui/icons-material/VolumeUp";
@@ -10,6 +14,7 @@ import {
   CardContent,
   Chip,
   CircularProgress,
+  Divider,
   List,
   ListItemButton,
   ListItemText,
@@ -217,7 +222,7 @@ export default function GuardPage() {
   const big = { fontSize: 20 };
 
   return (
-    <Stack spacing={2} sx={{ maxWidth: 1200, mx: "auto" }}>
+    <Stack spacing={2}>
       {offline.map((camera) => (
         <Alert key={camera.camera_id} severity="error" icon={<VideocamOffIcon />} sx={big}>
           Camera "{camera.name}" is offline. Check every vehicle manually.
@@ -257,154 +262,213 @@ export default function GuardPage() {
         </Alert>
       )}
 
-      <Stack direction={{ xs: "column", md: "row" }} spacing={2} sx={{ alignItems: "center" }}>
-        <input
-          ref={fileInput}
-          type="file"
-          accept="image/jpeg,image/png"
-          capture="environment"
-          hidden
-          onChange={onFile}
-        />
-        <Button
-          variant="contained"
-          size="large"
-          startIcon={<PhotoCameraIcon />}
-          onClick={() => fileInput.current?.click()}
-          disabled={recognise.isPending}
-          sx={{ fontSize: 22, py: 1.5, px: 3 }}
-        >
-          Take / upload photo
-        </Button>
-        {recognise.isPending && <CircularProgress aria-label="Reading plate" />}
-        <Box component="form" onSubmit={onManual} sx={{ display: "flex", gap: 1, flex: 1 }}>
-          <TextField
-            label="Type plate (camera missed it)"
-            value={typedPlate}
-            onChange={(e) => setTypedPlate(e.target.value.toUpperCase())}
-            error={!!manualError}
-            helperText={manualError ?? " "}
-            slotProps={{ htmlInput: { maxLength: 20, style: { fontFamily: PLATE_FONT, fontSize: 22 } } }}
-            sx={{ flex: 1 }}
-          />
-          <Button
-            type="submit"
-            variant="outlined"
-            size="large"
-            startIcon={<KeyboardIcon />}
-            disabled={manual.isPending || !typedPlate.trim()}
-            sx={{ alignSelf: "flex-start", py: 1.8 }}
-          >
-            Save
-          </Button>
-        </Box>
-      </Stack>
-      {uploadError && (
-        <Alert severity="error" sx={big}>
-          {uploadError}
-        </Alert>
-      )}
-
-      {queue.length > 0 && (
-        <Alert
-          severity="warning"
-          sx={big}
-          action={
-            !needsGuard(current) && (
-              <Button color="inherit" size="large" onClick={() => dispatch({ type: "next" })}>
-                Show next
-              </Button>
-            )
-          }
-        >
-          {queue.length === 1 ? "1 more vehicle" : `${queue.length} more vehicles`} waiting
-          for a check.
-        </Alert>
-      )}
-      {passed && (
-        <Alert severity="success" sx={big}>
-          Also passed: <b style={{ fontFamily: PLATE_FONT }}>{passed.plate ?? "—"}</b>{" "}
-          {passed.decision === "allow" ? "ALLOW" : "CHECK"} at {formatTime(passed.captured_at)}
-        </Alert>
-      )}
-
-      {current ? (
-        <Box
-          sx={{
-            opacity: stale ? 0.6 : 1,
-            borderRadius: 1,
-            "@keyframes checkFlash": {
-              "0%, 100%": { boxShadow: "0 0 0 0 rgba(237,108,2,0)" },
-              "50%": { boxShadow: "0 0 0 12px rgba(237,108,2,0.6)" },
-            },
-            animation: needsGuard(current) ? "checkFlash 1s ease-in-out 4" : "none",
-            "@media (prefers-reduced-motion: reduce)": { animation: "none" },
-          }}
-        >
-          <DecisionCard entry={current}>
-            {needsGuard(current) && (
-              <CheckActions key={current.id} entry={current} onChange={onEntryChange} />
-            )}
-          </DecisionCard>
-        </Box>
-      ) : (
-        <Card>
-          <CardContent>
-            <Typography sx={{ fontSize: 22 }} color="text.secondary">
-              {live.cameras.size > 0
-                ? "Waiting for the next vehicle…"
-                : "Take or upload a photo of the vehicle to check its plate."}
-            </Typography>
-          </CardContent>
-        </Card>
-      )}
-
-      <Card>
-        <CardContent>
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-            <Typography variant="h6" component="h2">
-              Today
-            </Typography>
-            <Chip
-              size="small"
-              variant="outlined"
-              color={live.state === "live" ? "success" : "warning"}
-              label={live.state === "live" ? "Live" : live.state === "stale" ? "Not live" : "Connecting"}
-            />
-          </Stack>
-          {today.data?.items.length === 0 && (
-            <Typography color="text.secondary">No entries yet today.</Typography>
+      <Box
+        sx={{
+          display: "grid",
+          gap: 3,
+          gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 1fr) 380px" },
+          alignItems: "start",
+        }}
+      >
+        <Stack spacing={2} sx={{ minWidth: 0 }}>
+          {uploadError && (
+            <Alert severity="error" sx={big}>
+              {uploadError}
+            </Alert>
           )}
-          <List dense>
-            {today.data?.items.map((entry) => (
-              <ListItemButton
-                key={entry.id}
-                selected={current?.id === entry.id}
-                onClick={() => dispatch({ type: "select", entry })}
+          {queue.length > 0 && (
+            <Alert
+              severity="warning"
+              sx={big}
+              action={
+                !needsGuard(current) && (
+                  <Button color="inherit" size="large" onClick={() => dispatch({ type: "next" })}>
+                    Show next
+                  </Button>
+                )
+              }
+            >
+              {queue.length === 1 ? "1 more vehicle" : `${queue.length} more vehicles`} waiting
+              for a check.
+            </Alert>
+          )}
+          {passed && (
+            <Alert severity="success" sx={big}>
+              Also passed: <b style={{ fontFamily: PLATE_FONT }}>{passed.plate ?? "—"}</b>{" "}
+              {passed.decision === "allow" ? "ALLOW" : "CHECK"} at {formatTime(passed.captured_at)}
+            </Alert>
+          )}
+
+          {current ? (
+            <Box
+              sx={{
+                opacity: stale ? 0.6 : 1,
+                borderRadius: "14px",
+                "@keyframes checkFlash": {
+                  "0%, 100%": { boxShadow: "0 0 0 0 rgba(237,108,2,0)" },
+                  "50%": { boxShadow: "0 0 0 12px rgba(237,108,2,0.6)" },
+                },
+                animation: needsGuard(current) ? "checkFlash 1s ease-in-out 4" : "none",
+                "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+              }}
+            >
+              <DecisionCard entry={current}>
+                {needsGuard(current) && (
+                  <CheckActions key={current.id} entry={current} onChange={onEntryChange} />
+                )}
+              </DecisionCard>
+            </Box>
+          ) : (
+            <Card sx={{ borderStyle: "dashed", borderWidth: 2 }}>
+              <CardContent sx={{ py: 8, textAlign: "center" }}>
+                <Box
+                  sx={{
+                    width: 72,
+                    height: 72,
+                    mx: "auto",
+                    mb: 2,
+                    borderRadius: "50%",
+                    bgcolor: "primary.main",
+                    color: "#fff",
+                    display: "grid",
+                    placeItems: "center",
+                    opacity: 0.9,
+                  }}
+                >
+                  <DirectionsCarOutlinedIcon sx={{ fontSize: 38 }} />
+                </Box>
+                <Typography sx={{ fontSize: 24, fontWeight: 700 }}>
+                  {live.cameras.size > 0 ? "Waiting for the next vehicle" : "Ready to check a vehicle"}
+                </Typography>
+                <Typography sx={{ fontSize: 18, mt: 1 }} color="text.secondary">
+                  {live.cameras.size > 0
+                    ? "The result will show here as soon as the camera reads a plate."
+                    : "Take or upload a photo of the vehicle to check its plate."}
+                </Typography>
+              </CardContent>
+            </Card>
+          )}
+        </Stack>
+
+        <Stack spacing={3} sx={{ minWidth: 0 }}>
+          <Card>
+            <CardContent>
+              <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
+                Check a vehicle
+              </Typography>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/jpeg,image/png"
+                capture="environment"
+                hidden
+                onChange={onFile}
+              />
+              <Button
+                variant="contained"
+                size="large"
+                fullWidth
+                startIcon={
+                  recognise.isPending ? (
+                    <CircularProgress size={22} color="inherit" aria-label="Reading plate" />
+                  ) : (
+                    <PhotoCameraIcon />
+                  )
+                }
+                onClick={() => fileInput.current?.click()}
+                disabled={recognise.isPending}
+                sx={{ fontSize: 20, py: 1.75 }}
               >
-                <ListItemText
-                  primary={
-                    <Box component="span" sx={{ display: "flex", gap: 2, alignItems: "center" }}>
-                      <Box component="span" sx={{ width: 90 }}>
-                        {formatTime(entry.captured_at)}
-                      </Box>
-                      <Box component="span" sx={{ fontFamily: PLATE_FONT, fontSize: 18, width: 150 }}>
-                        {entry.plate || "—"}
-                      </Box>
-                      <Chip
-                        size="small"
-                        label={entry.decision === "allow" ? "ALLOW" : "CHECK"}
-                        color={entry.decision === "allow" ? "success" : "warning"}
-                      />
-                      <Box component="span">{OUTCOMES[entry.outcome]}</Box>
-                    </Box>
-                  }
+                {recognise.isPending ? "Reading plate…" : "Take / upload photo"}
+              </Button>
+              <Divider sx={{ my: 2.5, color: "text.secondary", fontSize: 13 }}>
+                or type the plate
+              </Divider>
+              <Box component="form" onSubmit={onManual} sx={{ display: "flex", gap: 1 }}>
+                <TextField
+                  label="Plate number"
+                  placeholder="MH12AB1234"
+                  value={typedPlate}
+                  onChange={(e) => setTypedPlate(e.target.value.toUpperCase())}
+                  error={!!manualError}
+                  helperText={manualError ?? "Use when the camera missed it."}
+                  slotProps={{
+                    htmlInput: { maxLength: 20, style: { fontFamily: PLATE_FONT, fontSize: 20 } },
+                  }}
+                  sx={{ flex: 1 }}
                 />
-              </ListItemButton>
-            ))}
-          </List>
-        </CardContent>
-      </Card>
+                <Button
+                  type="submit"
+                  variant="outlined"
+                  size="large"
+                  startIcon={<KeyboardIcon />}
+                  disabled={manual.isPending || !typedPlate.trim()}
+                  sx={{ alignSelf: "flex-start", height: 56 }}
+                >
+                  Save
+                </Button>
+              </Box>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{ alignItems: "center", px: 2.5, py: 2, borderBottom: 1, borderColor: "divider" }}
+            >
+              <Typography variant="h6" component="h2" sx={{ flex: 1 }}>
+                Today
+              </Typography>
+              <Chip
+                size="small"
+                icon={<FiberManualRecordIcon sx={{ fontSize: "10px !important" }} />}
+                color={live.state === "live" ? "success" : "warning"}
+                variant="outlined"
+                label={
+                  live.state === "live" ? "Live" : live.state === "stale" ? "Not live" : "Connecting"
+                }
+              />
+            </Stack>
+            {today.data?.items.length === 0 && (
+              <Typography color="text.secondary" sx={{ p: 2.5 }}>
+                No entries yet today.
+              </Typography>
+            )}
+            <List dense sx={{ maxHeight: 520, overflowY: "auto", p: 1 }}>
+              {today.data?.items.map((entry) => {
+                const ok = entry.decision === "allow";
+                return (
+                  <ListItemButton
+                    key={entry.id}
+                    selected={current?.id === entry.id}
+                    onClick={() => dispatch({ type: "select", entry })}
+                    sx={{ py: 1, gap: 1.5 }}
+                  >
+                    {ok ? (
+                      <CheckCircleIcon color="success" aria-hidden />
+                    ) : (
+                      <WarningAmberIcon color="warning" aria-hidden />
+                    )}
+                    <ListItemText
+                      primary={entry.plate || "—"}
+                      secondary={`${formatTime(entry.captured_at)} · ${OUTCOMES[entry.outcome]}`}
+                      slotProps={{
+                        primary: { sx: { fontFamily: PLATE_FONT, fontSize: 17, fontWeight: 700 } },
+                      }}
+                    />
+                    <Chip
+                      size="small"
+                      label={ok ? "ALLOW" : "CHECK"}
+                      color={ok ? "success" : "warning"}
+                    />
+                  </ListItemButton>
+                );
+              })}
+            </List>
+          </Card>
+        </Stack>
+      </Box>
     </Stack>
   );
 }
