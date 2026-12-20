@@ -47,7 +47,7 @@ agree first (it affects the model weights we publish in PIL-14). **No** = we can
 | Dataset | Images | Plate text? | Two-row? | Labels | Licence | Access | Use for |
 |---|---|---|---|---|---|---|---|
 | [Number Plate Number Identification (Bapatla Engg. College, Zenodo)](https://zenodo.org/records/13954136) | 1,700 | Yes (Excel: image, plate) | Not stated | No boxes | CC BY 4.0 (**OK**) | Free, 1.5 GB zip | OCR text; boxes must be added (or detector crops checked by hand) |
-| [NPDS, IURS (Mendeley)](https://data.mendeley.com/datasets/sxrnr7hwtk/1) | 19,309 (incl. 3 augmented copies each) | No | Not stated | COCO boxes | CC BY 4.0 (**OK**) | Free | Detector. Split by source image, not by augmented copy |
+| [NPDS, IURS (Mendeley)](https://data.mendeley.com/datasets/sxrnr7hwtk/1) | 19,309 files from ~4,000 original photos | No | Not stated | COCO boxes | CC BY 4.0 (**OK**) | Free | Detector. **Downloaded**, see "In use" |
 | [ANPRINR character set, IURS (Mendeley)](https://data.mendeley.com/datasets/znghtgfnnf/1) | 8,168 | Characters only | Not stated | COCO character boxes | CC BY 4.0 (**OK**) | Free | Limited: our OCR reads whole plates |
 | [Indian Truck License Plates sample (witvix)](https://github.com/witvix/indian-truck-license-plates) | 470 (589 plates) | Yes | Yes (69% two-line) | YOLO, COCO, CSV | CC BY-NC 4.0 (**Team decision**) | Free (Kaggle login or HF form) | OCR on two-row plates; trucks only |
 | [DataCluster Labs sample (Hugging Face)](https://huggingface.co/datasets/Dataclusterlabspvtltd/indian-number-plates-dataset) | ~200 | Yes | Not stated | Pascal VOC + text | CC BY-NC-ND 4.0; card forbids training models (**No**) | Free | Don't use |
@@ -67,4 +67,16 @@ Notes:
 
 | Dataset | Folder | Licence | Downloaded on | Attribution |
 |---|---|---|---|---|
-| (none yet) | | | | |
+| NPDS v1, IURS ([Mendeley](https://data.mendeley.com/datasets/sxrnr7hwtk/1), DOI 10.17632/sxrnr7hwtk.1; Roboflow export of [NPDS-v2](https://universe.roboflow.com/number-plate-gfzbb/npds-xzkhu)) | `public/mendeley_npds_sxrnr7hwtk/raw/` | CC BY 4.0 | 2026-12-20 (inner zip SHA-256 `ae6f99cf...b240fca`, matches Mendeley) | Credit the IURS NPDS dataset and its DOI in the report |
+
+**NPDS warnings** (checked 2026-12-20):
+
+- Every photo was resized to 640x640 (stretched) and augmented into several copies with random
+  horizontal **and vertical** flips, 90-degree rotations, shear and noise. Upside-down and mirrored
+  plates never happen at our gate; consider dropping those copies or keeping one copy per photo.
+- The 19,309 files come from about 4,000 original photos. The original name is the part of the file
+  name before `.rf.<hash>.jpg`.
+- **Its own train/valid/test split leaks**: 599 test photos and 1,096 valid photos also appear in
+  train as augmented copies. Ignore that split. Re-split by original photo, and never use it for
+  `test_locked/`.
+- Labels are plate boxes only (one class, `Number-Plate`); no plate text.
