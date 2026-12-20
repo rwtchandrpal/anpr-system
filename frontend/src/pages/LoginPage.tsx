@@ -1,18 +1,17 @@
-import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
-import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
-import SpeedOutlinedIcon from "@mui/icons-material/SpeedOutlined";
 import { Alert, Box, Button, Stack, TextField, Typography } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
+import { Gauge, ListChecks, ShieldCheck } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { ApiError, post, type User } from "../api";
 import { homeFor, useMe } from "../auth";
 import BrandMark from "../components/BrandMark";
+import { TOKENS } from "../theme";
 
 const FEATURES = [
-  [SpeedOutlinedIcon, "Plate read and checked in seconds"],
-  [FactCheckOutlinedIcon, "Every entry recorded and searchable"],
-  [ShieldOutlinedIcon, "Unknown or unsure plates always go to the guard"],
+  [Gauge, "Plate read and checked in seconds"],
+  [ListChecks, "Every entry recorded and searchable"],
+  [ShieldCheck, "Unknown or unsure plates always go to the guard"],
 ] as const;
 
 export default function LoginPage() {
@@ -43,7 +42,7 @@ export default function LoginPage() {
   }
 
   return (
-    <Box sx={{ minHeight: "100vh", display: "flex", bgcolor: "background.paper" }}>
+    <Box sx={{ minHeight: "100vh", display: "flex", bgcolor: "background.default" }}>
       <Box
         sx={{
           flex: "0 0 46%",
@@ -51,30 +50,48 @@ export default function LoginPage() {
           flexDirection: "column",
           justifyContent: "space-between",
           p: 6,
-          color: "#fff",
-          background:
-            "radial-gradient(circle at 20% 15%, rgba(59,130,246,0.35), transparent 45%), linear-gradient(160deg, #0f172a 0%, #172554 100%)",
+          bgcolor: TOKENS.surface,
+          borderRight: `1px solid ${TOKENS.line}`,
+          // A faint grid, like a monitoring display.
+          backgroundImage: `linear-gradient(${TOKENS.line} 1px, transparent 1px), linear-gradient(90deg, ${TOKENS.line} 1px, transparent 1px)`,
+          backgroundSize: "48px 48px",
+          backgroundPosition: "-1px -1px",
         }}
       >
-        <BrandMark light />
+        <BrandMark />
         <Box sx={{ maxWidth: 440 }}>
-          <Typography sx={{ fontSize: 34, fontWeight: 800, lineHeight: 1.2, letterSpacing: -0.6 }}>
+          <Typography sx={{ fontSize: 34, fontWeight: 700, lineHeight: 1.2, letterSpacing: -0.8 }}>
             Faster, safer vehicle checks at the college gate.
           </Typography>
-          <Typography sx={{ mt: 2, color: "#cbd5e1", fontSize: 16 }}>
+          <Typography sx={{ mt: 2, color: "text.secondary", fontSize: 16 }}>
             The camera reads each number plate and checks it against the registered vehicle
             list. The guard sees a clear Allow or Check and makes the final call.
           </Typography>
           <Stack spacing={1.5} sx={{ mt: 4 }}>
             {FEATURES.map(([Icon, text]) => (
               <Stack key={text} direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
-                <Icon sx={{ color: "#60a5fa" }} />
-                <Typography sx={{ color: "#e2e8f0" }}>{text}</Typography>
+                <Box
+                  aria-hidden
+                  sx={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 2,
+                    display: "grid",
+                    placeItems: "center",
+                    color: TOKENS.accent,
+                    bgcolor: TOKENS.raised,
+                    border: `1px solid ${TOKENS.line}`,
+                    flexShrink: 0,
+                  }}
+                >
+                  <Icon size={17} />
+                </Box>
+                <Typography>{text}</Typography>
               </Stack>
             ))}
           </Stack>
         </Box>
-        <Typography sx={{ fontSize: 13, color: "#64748b" }}>
+        <Typography sx={{ fontSize: 13, color: "text.secondary" }}>
           For authorised college staff only. All actions are logged.
         </Typography>
       </Box>

@@ -1,4 +1,4 @@
-import AddIcon from "@mui/icons-material/Add";
+import { Plus } from "lucide-react";
 import {
   Alert,
   Button,
@@ -158,7 +158,7 @@ export default function UsersPage() {
         title="Users"
         subtitle="Guard and admin accounts. Turn off an account instead of sharing passwords."
         actions={
-          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setCreating(true)}>
+          <Button variant="contained" startIcon={<Plus size={18} aria-hidden />} onClick={() => setCreating(true)}>
             Add user
           </Button>
         }

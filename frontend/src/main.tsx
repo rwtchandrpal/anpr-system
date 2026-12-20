@@ -16,6 +16,7 @@ const VehiclesPage = lazy(() => import("./pages/admin/VehiclesPage"));
 const ReportsPage = lazy(() => import("./pages/admin/ReportsPage"));
 const SettingsPage = lazy(() => import("./pages/admin/SettingsPage"));
 const AuditPage = lazy(() => import("./pages/admin/AuditPage"));
+import "@fontsource-variable/inter";
 import { theme } from "./theme";
 
 const queryClient = new QueryClient({

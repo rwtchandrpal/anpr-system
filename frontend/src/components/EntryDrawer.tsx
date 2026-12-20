@@ -1,4 +1,4 @@
-import CloseIcon from "@mui/icons-material/Close";
+import { X } from "lucide-react";
 import {
   Alert,
   Box,
@@ -85,7 +85,7 @@ export default function EntryDrawer({ id, onClose }: { id: number | null; onClos
             Entry {id}
           </Typography>
           <IconButton onClick={onClose} aria-label="Close">
-            <CloseIcon />
+            <X size={18} aria-hidden />
           </IconButton>
         </Stack>
         {detail.isError && <Alert severity="error">Could not load this entry.</Alert>}

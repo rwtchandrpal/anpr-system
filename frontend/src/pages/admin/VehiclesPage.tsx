@@ -1,5 +1,4 @@
-import AddIcon from "@mui/icons-material/Add";
-import UploadFileIcon from "@mui/icons-material/UploadFile";
+import { FileUp, Plus } from "lucide-react";
 import {
   Button,
   Card,
@@ -53,11 +52,11 @@ export default function VehiclesPage() {
               variant="outlined"
               component={Link}
               to="/admin/vehicles/import"
-              startIcon={<UploadFileIcon />}
+              startIcon={<FileUp size={18} aria-hidden />}
             >
               Import CSV / Excel
             </Button>
-            <Button variant="contained" startIcon={<AddIcon />} onClick={() => setEditing("new")}>
+            <Button variant="contained" startIcon={<Plus size={18} aria-hidden />} onClick={() => setEditing("new")}>
               Add vehicle
             </Button>
           </>

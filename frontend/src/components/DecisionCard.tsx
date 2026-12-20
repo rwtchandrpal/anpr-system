@@ -1,6 +1,5 @@
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { Box, Card, CardContent, Typography } from "@mui/material";
+import { CircleCheck, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { cropUrl, type Entry } from "../api";
 import { OUTCOMES, formatTime, reasonText } from "../text";
@@ -10,7 +9,7 @@ import { PLATE_FONT } from "../theme";
 export default function DecisionCard({ entry, children }: { entry: Entry; children?: ReactNode }) {
   const allow = entry.decision === "allow";
   const color = allow ? "success" : "warning";
-  const Icon = allow ? CheckCircleIcon : WarningAmberIcon;
+  const Icon = allow ? CircleCheck : TriangleAlert;
   const vehicle = entry.vehicle;
 
   return (
@@ -23,8 +22,7 @@ export default function DecisionCard({ entry, children }: { entry: Entry; childr
       <Box
         sx={{
           bgcolor: `${color}.main`,
-          backgroundImage: "linear-gradient(90deg, rgba(255,255,255,0.08), rgba(255,255,255,0))",
-          color: "common.white",
+          color: `${color}.contrastText`,
           display: "flex",
           alignItems: "center",
           gap: 2.5,
@@ -37,25 +35,25 @@ export default function DecisionCard({ entry, children }: { entry: Entry; childr
             width: { xs: 64, md: 84 },
             height: { xs: 64, md: 84 },
             borderRadius: "50%",
-            bgcolor: "rgba(255,255,255,0.18)",
+            bgcolor: "rgba(0,0,0,0.12)",
             display: "grid",
             placeItems: "center",
             flexShrink: 0,
           }}
         >
-          <Icon sx={{ fontSize: { xs: 44, md: 60 } }} />
+          <Icon aria-hidden strokeWidth={2.4} size="58%" />
         </Box>
         <Box sx={{ minWidth: 0 }}>
           <Typography sx={{ fontSize: { xs: 44, md: 68 }, fontWeight: 800, lineHeight: 1, letterSpacing: 1 }}>
             {allow ? "ALLOW" : "CHECK"}
           </Typography>
-          <Typography sx={{ fontSize: { xs: 18, md: 22 }, fontWeight: 500, opacity: 0.95, mt: 0.5 }}>
+          <Typography sx={{ fontSize: { xs: 18, md: 22 }, fontWeight: 600, mt: 0.5 }}>
             {reasonText(entry.decision_reason)}
           </Typography>
         </Box>
         <Box sx={{ flexGrow: 1 }} />
         <Box sx={{ textAlign: "right", display: { xs: "none", sm: "block" } }}>
-          <Typography sx={{ fontSize: 13, opacity: 0.85, textTransform: "uppercase", letterSpacing: 1 }}>
+          <Typography sx={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1 }}>
             Captured
           </Typography>
           <Typography sx={{ fontSize: 26, fontWeight: 700 }}>{formatTime(entry.captured_at)}</Typography>
@@ -99,6 +97,8 @@ export default function DecisionCard({ entry, children }: { entry: Entry; childr
               <Typography
                 sx={{
                   fontFamily: PLATE_FONT,
+                  // A real plate is black on white, whatever the app theme.
+                  color: "#0b0f16",
                   // Sized to the card so a full plate always fits on one line.
                   fontSize: "clamp(28px, 6.5cqi, 56px)",
                   fontWeight: 700,
@@ -149,7 +149,6 @@ export default function DecisionCard({ entry, children }: { entry: Entry; childr
                 borderRadius: 2,
                 border: 1,
                 borderColor: "divider",
-                boxShadow: "0 4px 16px rgba(15,23,42,0.08)",
               }}
             />
           )}

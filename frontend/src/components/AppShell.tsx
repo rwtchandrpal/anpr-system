@@ -1,14 +1,16 @@
-import AssessmentOutlinedIcon from "@mui/icons-material/AssessmentOutlined";
-import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
-import DirectionsCarOutlinedIcon from "@mui/icons-material/DirectionsCarOutlined";
-import HistoryOutlinedIcon from "@mui/icons-material/HistoryOutlined";
-import LogoutIcon from "@mui/icons-material/Logout";
-import MenuIcon from "@mui/icons-material/Menu";
-import PeopleOutlineIcon from "@mui/icons-material/PeopleOutlined";
-import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
-import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
-import VideocamOutlinedIcon from "@mui/icons-material/VideocamOutlined";
+import {
+  CarFront,
+  ChartColumn,
+  Cctv,
+  History,
+  LogOut,
+  Menu as MenuIcon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ReceiptText,
+  Settings,
+  Users,
+} from "lucide-react";
 import {
   AppBar,
   Avatar,
@@ -33,7 +35,7 @@ import {
 import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { useLogout, useMe } from "../auth";
-import { SIDEBAR } from "../theme";
+import { SIDEBAR, TOKENS } from "../theme";
 import BrandMark from "./BrandMark";
 import { TopBarSlotContext } from "./TopBar";
 
@@ -51,22 +53,22 @@ interface Link {
 const ADMIN_NAV: { heading: string; links: Link[] }[] = [
   {
     heading: "Gate",
-    links: [{ to: "/guard", label: "Guard screen", icon: <VideocamOutlinedIcon /> }],
+    links: [{ to: "/guard", label: "Guard screen", icon: <Cctv size={19} strokeWidth={1.9} aria-hidden /> }],
   },
   {
     heading: "Records",
     links: [
-      { to: "/admin/entries", label: "Entries", icon: <ReceiptLongOutlinedIcon /> },
-      { to: "/admin/vehicles", label: "Vehicles", icon: <DirectionsCarOutlinedIcon /> },
-      { to: "/admin/reports", label: "Reports", icon: <AssessmentOutlinedIcon /> },
+      { to: "/admin/entries", label: "Entries", icon: <ReceiptText size={19} strokeWidth={1.9} aria-hidden /> },
+      { to: "/admin/vehicles", label: "Vehicles", icon: <CarFront size={19} strokeWidth={1.9} aria-hidden /> },
+      { to: "/admin/reports", label: "Reports", icon: <ChartColumn size={19} strokeWidth={1.9} aria-hidden /> },
     ],
   },
   {
     heading: "Administration",
     links: [
-      { to: "/admin/users", label: "Users", icon: <PeopleOutlineIcon /> },
-      { to: "/admin/settings", label: "Settings", icon: <SettingsOutlinedIcon /> },
-      { to: "/admin/audit", label: "Audit log", icon: <HistoryOutlinedIcon /> },
+      { to: "/admin/users", label: "Users", icon: <Users size={19} strokeWidth={1.9} aria-hidden /> },
+      { to: "/admin/settings", label: "Settings", icon: <Settings size={19} strokeWidth={1.9} aria-hidden /> },
+      { to: "/admin/audit", label: "Audit log", icon: <History size={19} strokeWidth={1.9} aria-hidden /> },
     ],
   },
 ];
@@ -95,6 +97,7 @@ function Sidebar({ onNavigate, collapsed = false, onToggle }: SidebarProps) {
         height: "100%",
         bgcolor: SIDEBAR.bg,
         color: SIDEBAR.text,
+        borderRight: `1px solid ${SIDEBAR.line}`,
         display: "flex",
         flexDirection: "column",
         overflowX: "hidden",
@@ -108,7 +111,7 @@ function Sidebar({ onNavigate, collapsed = false, onToggle }: SidebarProps) {
           justifyContent: collapsed ? "center" : "flex-start",
         }}
       >
-        <BrandMark light compact={collapsed} />
+        <BrandMark compact={collapsed} />
       </Box>
       <Box
         component="nav"
@@ -119,7 +122,7 @@ function Sidebar({ onNavigate, collapsed = false, onToggle }: SidebarProps) {
           <Box key={group.heading} sx={{ mt: 1.5 }}>
             {collapsed ? (
               index > 0 && (
-                <Divider sx={{ borderColor: "rgba(255,255,255,0.08)", mx: 1, mb: 1.5 }} />
+                <Divider sx={{ mx: 1, mb: 1.5 }} />
               )
             ) : (
               <Typography
@@ -148,12 +151,23 @@ function Sidebar({ onNavigate, collapsed = false, onToggle }: SidebarProps) {
                       py: 0.9,
                       justifyContent: collapsed ? "center" : "flex-start",
                       color: SIDEBAR.text,
-                      "&:hover": { bgcolor: SIDEBAR.hover },
                       "& .MuiListItemIcon-root": { color: SIDEBAR.muted, minWidth: 36 },
+                      position: "relative",
+                      "&:hover": { bgcolor: SIDEBAR.hover, color: SIDEBAR.activeText },
                       "&.active": {
                         bgcolor: SIDEBAR.active,
                         color: SIDEBAR.activeText,
                         "& .MuiListItemIcon-root": { color: SIDEBAR.accent },
+                        "&::before": {
+                          content: '""',
+                          position: "absolute",
+                          left: -12,
+                          top: 8,
+                          bottom: 8,
+                          width: 3,
+                          borderRadius: "0 3px 3px 0",
+                          bgcolor: SIDEBAR.accent,
+                        },
                       },
                     }}
                   >
@@ -179,7 +193,7 @@ function Sidebar({ onNavigate, collapsed = false, onToggle }: SidebarProps) {
         sx={{
           px: collapsed ? 1 : 2,
           py: 1.5,
-          borderTop: "1px solid rgba(255,255,255,0.08)",
+          borderTop: `1px solid ${SIDEBAR.line}`,
           display: "flex",
           alignItems: "center",
           justifyContent: collapsed ? "center" : "space-between",
@@ -200,12 +214,12 @@ function Sidebar({ onNavigate, collapsed = false, onToggle }: SidebarProps) {
               size="small"
               sx={{
                 color: SIDEBAR.text,
-                border: "1px solid rgba(255,255,255,0.12)",
+                border: `1px solid ${TOKENS.lineStrong}`,
                 flexShrink: 0,
                 "&:hover": { bgcolor: SIDEBAR.hover },
               }}
             >
-              {collapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
+              {collapsed ? <PanelLeftOpen size={18} aria-hidden /> : <PanelLeftClose size={18} aria-hidden />}
             </IconButton>
           </Tooltip>
         )}
@@ -292,26 +306,26 @@ export default function AppShell() {
           sx={{
             borderBottom: 1,
             borderColor: "divider",
-            bgcolor: "rgba(255,255,255,0.85)",
-            backdropFilter: "blur(8px)",
+            bgcolor: TOKENS.surface,
+            backgroundImage: "none",
           }}
         >
           <Toolbar sx={{ gap: 2, minHeight: { xs: 60, sm: 64 } }}>
             {isAdmin && !wide && (
               <IconButton edge="start" aria-label="Open menu" onClick={() => setMobileOpen(true)}>
-                <MenuIcon />
+                <MenuIcon size={20} aria-hidden />
               </IconButton>
             )}
             {!isAdmin && <BrandMark />}
             {!isAdmin && <Divider orientation="vertical" flexItem sx={{ my: 2 }} />}
-            <Typography sx={{ fontSize: 14 }} component="div" color="text.secondary">
+            <Typography sx={{ fontSize: 14, whiteSpace: "nowrap" }} component="div" color="text.secondary">
               {isAdmin && group && (
-                <>
+                <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
                   {group.heading}
-                  <Box component="span" sx={{ mx: 1, color: "divider" }}>
+                  <Box component="span" sx={{ mx: 1, color: "text.disabled" }}>
                     /
                   </Box>
-                </>
+                </Box>
               )}
               <Box component="span" sx={{ color: "text.primary", fontWeight: 600 }}>
                 {title}
@@ -360,7 +374,7 @@ export default function AppShell() {
                   <Divider />
                   <MenuItem onClick={logout} sx={{ mt: 0.5 }}>
                     <ListItemIcon>
-                      <LogoutIcon fontSize="small" />
+                      <LogOut size={18} aria-hidden />
                     </ListItemIcon>
                     Log out
                   </MenuItem>

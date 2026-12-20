@@ -1,4 +1,4 @@
-import DownloadIcon from "@mui/icons-material/Download";
+import { Download } from "lucide-react";
 import {
   Box,
   Button,
@@ -27,14 +27,28 @@ import {
 } from "recharts";
 import { get, query, type DailyRow, type HourRow, type PurposeRow, type Summary } from "../../api";
 import { OUTCOMES } from "../../text";
+import { CHART, TOKENS } from "../../theme";
 import PageHeader from "../../components/PageHeader";
 
-// Validated categorical slots 1-3 (dataviz default palette, light surface), fixed by entity.
-const COLORS = { registered: "#257de0", visitor: "#f47230", unknown: "#00b894" };
-const SINGLE = "#257de0";
-const AXIS = { fontSize: 12, fill: "#666666" };
-const GRID = "#e6e6e6";
-const TEXT = "#191919";
+// Validated categorical slots 1-3 (dataviz default palette, dark steps checked against the
+// card surface), fixed by entity.
+const COLORS = CHART.series;
+const SINGLE = CHART.single;
+const AXIS = { fontSize: 12, fill: CHART.axis };
+const GRID = CHART.grid;
+const TEXT = CHART.text;
+/** Dark tooltip box for every chart. */
+const TIP = {
+  contentStyle: {
+    background: TOKENS.raised,
+    border: `1px solid ${TOKENS.lineStrong}`,
+    borderRadius: 8,
+    color: TOKENS.ink,
+    fontSize: 13,
+  },
+  labelStyle: { color: TOKENS.ink, fontWeight: 600 },
+  itemStyle: { color: TOKENS.ink },
+};
 
 function isoDay(d: Date) {
   return d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -77,7 +91,7 @@ function Section({
           <Typography variant="h6" component="h2" sx={{ flex: 1 }}>
             {title}
           </Typography>
-          <Button size="small" component="a" href={csv} startIcon={<DownloadIcon />}>
+          <Button size="small" component="a" href={csv} startIcon={<Download size={18} aria-hidden />}>
             CSV
           </Button>
         </Stack>
@@ -186,17 +200,17 @@ export default function ReportsPage() {
         <ResponsiveContainer width="100%" height={280}>
           <BarChart data={daily.data ?? []} barCategoryGap="20%">
             <CartesianGrid vertical={false} stroke={GRID} />
-            <XAxis dataKey="day" tick={AXIS} tickLine={false} tickFormatter={shortDay} minTickGap={16} />
+            <XAxis dataKey="day" tick={AXIS} tickLine={false} axisLine={{ stroke: CHART.baseline }} tickFormatter={shortDay} minTickGap={16} />
             <YAxis allowDecimals={false} tick={AXIS} tickLine={false} axisLine={false} width={36} />
-            <Tooltip cursor={{ fill: "rgba(0,0,0,0.04)" }} />
+            <Tooltip {...TIP} cursor={{ fill: CHART.cursor }} />
             <Legend
               itemSorter={null}
               // Text stays in the normal text colour; the swatch carries the series colour.
               formatter={(value: string) => <span style={{ color: TEXT }}>{value}</span>}
             />
-            <Bar dataKey="registered" name="Registered" stackId="a" fill={COLORS.registered} stroke="#fff" strokeWidth={2} />
-            <Bar dataKey="visitor" name="Visitor" stackId="a" fill={COLORS.visitor} stroke="#fff" strokeWidth={2} />
-            <Bar dataKey="unknown" name="Unknown" stackId="a" fill={COLORS.unknown} stroke="#fff" strokeWidth={2} radius={[4, 4, 0, 0]} />
+            <Bar dataKey="registered" name="Registered" stackId="a" fill={COLORS.registered} stroke={TOKENS.surface} strokeWidth={2} />
+            <Bar dataKey="visitor" name="Visitor" stackId="a" fill={COLORS.visitor} stroke={TOKENS.surface} strokeWidth={2} />
+            <Bar dataKey="unknown" name="Unknown" stackId="a" fill={COLORS.unknown} stroke={TOKENS.surface} strokeWidth={2} radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </Section>
@@ -220,10 +234,11 @@ export default function ReportsPage() {
         <ResponsiveContainer width="100%" height={240}>
           <BarChart data={hourly.data ?? []}>
             <CartesianGrid vertical={false} stroke={GRID} />
-            <XAxis dataKey="hour" tick={AXIS} tickLine={false} tickFormatter={(h: number) => `${h}`} />
+            <XAxis dataKey="hour" tick={AXIS} tickLine={false} axisLine={{ stroke: CHART.baseline }} tickFormatter={(h: number) => `${h}`} />
             <YAxis allowDecimals={false} tick={AXIS} tickLine={false} axisLine={false} width={36} />
             <Tooltip
-              cursor={{ fill: "rgba(0,0,0,0.04)" }}
+              {...TIP}
+              cursor={{ fill: CHART.cursor }}
               labelFormatter={(h) => `${String(h).padStart(2, "0")}:00 to ${String(h).padStart(2, "0")}:59`}
               formatter={(v) => [v, "Entries"]}
             />
@@ -254,9 +269,9 @@ export default function ReportsPage() {
           <ResponsiveContainer width="100%" height={40 + 36 * (purposes.data?.length ?? 1)}>
             <BarChart data={purposes.data ?? []} layout="vertical" margin={{ left: 24 }}>
               <CartesianGrid horizontal={false} stroke={GRID} />
-              <XAxis type="number" allowDecimals={false} tick={AXIS} tickLine={false} />
-              <YAxis type="category" dataKey="purpose" tick={AXIS} tickLine={false} width={140} />
-              <Tooltip cursor={{ fill: "rgba(0,0,0,0.04)" }} formatter={(v) => [v, "Visitors"]} />
+              <XAxis type="number" allowDecimals={false} tick={AXIS} tickLine={false} axisLine={false} />
+              <YAxis type="category" dataKey="purpose" tick={AXIS} tickLine={false} axisLine={{ stroke: CHART.baseline }} width={140} />
+              <Tooltip {...TIP} cursor={{ fill: CHART.cursor }} formatter={(v) => [v, "Visitors"]} />
               <Bar dataKey="count" name="Visitors" fill={SINGLE} radius={[0, 4, 4, 0]} barSize={20} />
             </BarChart>
           </ResponsiveContainer>

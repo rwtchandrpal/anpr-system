@@ -1,5 +1,4 @@
-import DownloadIcon from "@mui/icons-material/Download";
-import SearchIcon from "@mui/icons-material/Search";
+import { Download, Search } from "lucide-react";
 import {
   Box,
   Button,
@@ -67,7 +66,7 @@ export default function EntriesPage() {
               variant="outlined"
               component="a"
               href={`/api/entries/export.csv${query(filters)}`}
-              startIcon={<DownloadIcon />}
+              startIcon={<Download size={18} aria-hidden />}
             >
               Export CSV
             </Button>
@@ -101,7 +100,7 @@ export default function EntriesPage() {
             input: {
               startAdornment: (
                 <InputAdornment position="start">
-                  <SearchIcon />
+                  <Search size={18} aria-hidden />
                 </InputAdornment>
               ),
             },
@@ -202,7 +201,9 @@ export default function EntriesPage() {
                   tabIndex={0}
                   onKeyDown={(ev) => ev.key === "Enter" && setOpen(e.id)}
                 >
-                  <TableCell>{formatDateTime(e.captured_at)}</TableCell>
+                  <TableCell sx={{ whiteSpace: "nowrap", color: "text.secondary" }}>
+                    {formatDateTime(e.captured_at)}
+                  </TableCell>
                   <TableCell sx={{ fontFamily: PLATE_FONT, fontSize: 16 }}>
                     {e.plate ?? "—"}
                     {e.plate_guard_corrected && (

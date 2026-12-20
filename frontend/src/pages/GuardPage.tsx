@@ -1,12 +1,3 @@
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import DirectionsCarOutlinedIcon from "@mui/icons-material/DirectionsCarOutlined";
-import FiberManualRecordIcon from "@mui/icons-material/FiberManualRecord";
-import KeyboardIcon from "@mui/icons-material/Keyboard";
-import WarningAmberIcon from "@mui/icons-material/WarningAmber";
-import PhotoCameraIcon from "@mui/icons-material/PhotoCamera";
-import VideocamIcon from "@mui/icons-material/Videocam";
-import VideocamOffIcon from "@mui/icons-material/VideocamOff";
-import VolumeUpIcon from "@mui/icons-material/VolumeUp";
 import {
   Alert,
   Box,
@@ -25,6 +16,16 @@ import {
   Typography,
 } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Camera,
+  CircleCheck,
+  Keyboard,
+  ScanLine,
+  TriangleAlert,
+  Video,
+  VideoOff,
+  Volume2,
+} from "lucide-react";
 import { type ChangeEvent, type FormEvent, useEffect, useReducer, useRef, useState } from "react";
 import { enableSound, playCheckAlert, soundBlocked } from "../alert";
 import { ApiError, get, post, type CameraStatus, type Entry, type Health, type Page } from "../api";
@@ -33,7 +34,7 @@ import DecisionCard from "../components/DecisionCard";
 import { TopBarItem } from "../components/TopBar";
 import { useLiveEvents } from "../live";
 import { OUTCOMES, formatTime } from "../text";
-import { PLATE_FONT } from "../theme";
+import { PLATE_FONT, TOKENS } from "../theme";
 
 /** A Check the guard has not handled yet. */
 const needsGuard = (e: Entry | null): e is Entry =>
@@ -129,11 +130,11 @@ function CameraStatusPill({ cameras }: { cameras: CameraStatus[] }) {
         aria-live="polite"
         aria-label={detail}
         tabIndex={0}
-        icon={down ? <VideocamOffIcon /> : <VideocamIcon />}
+        icon={down ? <VideoOff size={17} aria-hidden /> : <Video size={17} aria-hidden />}
         label={label}
         color={down ? "error" : "success"}
         variant={down ? "filled" : "outlined"}
-        sx={{ fontWeight: 700, "& .MuiChip-icon": { fontSize: 20 } }}
+        sx={{ fontWeight: 700, "& .MuiChip-icon": { ml: 1 } }}
       />
     </Tooltip>
   );
@@ -288,7 +289,7 @@ export default function GuardPage() {
             <Button
               color="inherit"
               size="large"
-              startIcon={<VolumeUpIcon />}
+              startIcon={<Volume2 size={20} aria-hidden />}
               onClick={() => void enableSound().then(setSoundOn)}
             >
               Turn on sound
@@ -342,8 +343,8 @@ export default function GuardPage() {
                 opacity: stale ? 0.6 : 1,
                 borderRadius: "14px",
                 "@keyframes checkFlash": {
-                  "0%, 100%": { boxShadow: "0 0 0 0 rgba(237,108,2,0)" },
-                  "50%": { boxShadow: "0 0 0 12px rgba(237,108,2,0.6)" },
+                  "0%, 100%": { boxShadow: "0 0 0 0 rgba(245,165,36,0)" },
+                  "50%": { boxShadow: "0 0 0 12px rgba(245,165,36,0.45)" },
                 },
                 animation: needsGuard(current) ? "checkFlash 1s ease-in-out 4" : "none",
                 "@media (prefers-reduced-motion: reduce)": { animation: "none" },
@@ -364,15 +365,15 @@ export default function GuardPage() {
                     height: 72,
                     mx: "auto",
                     mb: 2,
-                    borderRadius: "50%",
-                    bgcolor: "primary.main",
-                    color: "#fff",
+                    borderRadius: 3,
+                    color: TOKENS.accent,
+                    bgcolor: "rgba(90,162,255,0.1)",
+                    border: "1px solid rgba(90,162,255,0.3)",
                     display: "grid",
                     placeItems: "center",
-                    opacity: 0.9,
                   }}
                 >
-                  <DirectionsCarOutlinedIcon sx={{ fontSize: 38 }} />
+                  <ScanLine size={34} aria-hidden />
                 </Box>
                 <Typography sx={{ fontSize: 24, fontWeight: 700 }}>
                   {live.cameras.size > 0 ? "Waiting for the next vehicle" : "Ready to check a vehicle"}
@@ -409,7 +410,7 @@ export default function GuardPage() {
                   recognise.isPending ? (
                     <CircularProgress size={22} color="inherit" aria-label="Reading plate" />
                   ) : (
-                    <PhotoCameraIcon />
+                    <Camera size={22} aria-hidden />
                   )
                 }
                 onClick={() => fileInput.current?.click()}
@@ -438,7 +439,7 @@ export default function GuardPage() {
                   type="submit"
                   variant="outlined"
                   size="large"
-                  startIcon={<KeyboardIcon />}
+                  startIcon={<Keyboard size={18} aria-hidden />}
                   disabled={manual.isPending || !typedPlate.trim()}
                   sx={{ alignSelf: "flex-start", height: 56 }}
                 >
@@ -459,7 +460,13 @@ export default function GuardPage() {
               </Typography>
               <Chip
                 size="small"
-                icon={<FiberManualRecordIcon sx={{ fontSize: "10px !important" }} />}
+                icon={
+                  <Box
+                    component="span"
+                    aria-hidden
+                    sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "currentColor", ml: "8px !important" }}
+                  />
+                }
                 color={live.state === "live" ? "success" : "warning"}
                 variant="outlined"
                 label={
@@ -483,9 +490,9 @@ export default function GuardPage() {
                     sx={{ py: 1, gap: 1.5 }}
                   >
                     {ok ? (
-                      <CheckCircleIcon color="success" aria-hidden />
+                      <Box component={CircleCheck} aria-hidden sx={{ color: "success.main", flexShrink: 0, width: 20, height: 20 }} />
                     ) : (
-                      <WarningAmberIcon color="warning" aria-hidden />
+                      <Box component={TriangleAlert} aria-hidden sx={{ color: "warning.main", flexShrink: 0, width: 20, height: 20 }} />
                     )}
                     <ListItemText
                       primary={entry.plate || "—"}
