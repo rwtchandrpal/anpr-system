@@ -154,6 +154,8 @@ Applied to the normalised string (uppercase, alphanumerics only, leading `IND` r
 4. Score candidates by OCR confidence minus a penalty per correction; if top-k candidates are available, pick the best one the grammar accepts (PRD R-12, could-have).
 5. Output `normalized`, `corrected`, `corrections`, `plate_format`, `format_valid`. **Never correct silently** (R-5).
 
+Safety limits (implemented in `grammar/correct.py`, ACC-09): at most 2 corrections per plate; if two different plates fit with the same number of corrections the read is left uncorrected (and so invalid → Check); each correction lowers the read confidence by 0.05 before the threshold check. Corrections are written as `pos<1-based index>:<from>-><to>`. Because the standard pattern allows a 0–3 letter series and a 1–4 digit number, some misreads already fit a valid format and are not corrected; only an exact registry match can make them Allow.
+
 State codes, and later RTO tables, live in data files under `core/src/anpr_core/grammar/data/` so they can be updated without code changes.
 
 ### 4.4 Model files

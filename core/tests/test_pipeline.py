@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from anpr_core.pipeline import Pipeline, crop_box
 from anpr_core.types import PlateBox, TextRead
@@ -78,3 +79,15 @@ def test_unreadable_text_still_returns_read():
 def test_crop_is_padded_and_clipped():
     crop = crop_box(IMAGE, PlateBox((0, 0, 100, 50), 1.0), pad=0.1)
     assert crop.shape[:2] == (55, 110)
+
+
+def test_lookalike_is_corrected_but_raw_text_kept():
+    pipeline = Pipeline(
+        Detector([PlateBox((10, 10, 110, 40), 0.9)]), Recognizer([("MH12AB12O4", 0.95)])
+    )
+    read = pipeline.read_plate(IMAGE)
+    assert read.raw_text == "MH12AB12O4" and read.normalized == "MH12AB12O4"
+    assert read.corrected == "MH12AB1204" and read.plate == "MH12AB1204"
+    assert read.corrections == ["pos9:O->0"]
+    assert read.format_valid
+    assert read.confidence == pytest.approx(0.90)  # 0.95 minus one correction penalty

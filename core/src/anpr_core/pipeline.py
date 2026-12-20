@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from anpr_core.detect import Detector
-from anpr_core.grammar import normalize, validate
+from anpr_core.grammar import correct, corrected_confidence, normalize_with_confidences
 from anpr_core.ocr import Recognizer
 from anpr_core.types import PlateBox, PlateRead, TextRead
 
@@ -67,16 +67,16 @@ class Pipeline:
         return best
 
     def _build(self, box: PlateBox, crop: np.ndarray, text: TextRead) -> PlateRead:
-        normalized = normalize(text.text)
-        fmt = validate(normalized)
+        normalized, confs = normalize_with_confidences(text.text, text.char_confidences)
+        fix = correct(normalized, confs)
         return PlateRead(
             raw_text=text.text,
             normalized=normalized,
-            corrected=None,  # grammar v1 does not correct (ACC-09 adds it)
-            corrections=[],
-            plate_format=fmt.plate_format,
-            format_valid=fmt.format_valid,
-            confidence=float(text.confidence),
+            corrected=fix.plate if fix.changed else None,
+            corrections=list(fix.corrections),
+            plate_format=fix.plate_format,
+            format_valid=fix.format_valid,
+            confidence=corrected_confidence(float(text.confidence), fix),
             char_confidences=[float(c) for c in text.char_confidences],
             box=box,
             crop=crop,
