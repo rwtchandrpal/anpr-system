@@ -65,4 +65,4 @@
 
 **Project repository**
 
-52. &lt;STUDENT 1 NAME&gt;, &lt;STUDENT 2 NAME&gt;, &lt;STUDENT 3 NAME&gt; and &lt;STUDENT 4 NAME&gt; (&lt;YEAR&gt;). *Automatic Number Plate Recognition System for Vehicle Identification using Optical Character Recognition* (Gate Vehicle Entry System), Project TIT-495 A, Department of Information Technology, College of Technology, GBPUAT, Pantnagar. Source code, AGPL-3.0-or-later. https://github.com/rwtchandrpal/anpr-system
+52. Chandr Pal Singh Rawat, Harshvardhan Kant, Deepanshu Devtalla and Komal (2026). *Automatic Number Plate Recognition System for Vehicle Identification using Optical Character Recognition* (Gate Vehicle Entry System), Project TIT-495 A, Department of Information Technology, College of Technology, GBPUAT, Pantnagar. Source code, AGPL-3.0-or-later. https://github.com/rwtchandrpal/anpr-system

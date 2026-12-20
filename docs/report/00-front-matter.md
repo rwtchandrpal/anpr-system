@@ -22,11 +22,11 @@ IN<br/>
 
 | | |
 |---|---|
-| &lt;STUDENT 1 NAME&gt; (&lt;ID NO&gt;) | &lt;STUDENT 2 NAME&gt; (&lt;ID NO&gt;) |
-| &lt;STUDENT 3 NAME&gt; (&lt;ID NO&gt;) | &lt;STUDENT 4 NAME&gt; (&lt;ID NO&gt;) |
+| Chandr Pal Singh Rawat (60648) | Harshvardhan Kant (60620) |
+| Deepanshu Devtalla (60920) | Komal (62610) |
 
 Under the able guidance of<br/>
-**&lt;GUIDE NAME&gt;**, &lt;Designation&gt;
+**Er. Subodh Prashad**, Assistant Professor
 
 [UNIVERSITY LOGO HERE]
 
@@ -34,7 +34,7 @@ Under the able guidance of<br/>
 **COLLEGE OF TECHNOLOGY**<br/>
 **GOVIND BALLABH PANT UNIVERSITY OF AGRICULTURE AND TECHNOLOGY,**<br/>
 **PANTNAGAR - 263145 DISTRICT - UDHAM SINGH NAGAR (UTTARAKHAND)**<br/>
-&lt;MONTH, YEAR&gt;
+December, 2026
 
 </div>
 
@@ -52,18 +52,18 @@ This is to certify that the project work entitled **“Automatic Number Plate Re
 
 | Group Members | Id. No. |
 |---|---|
-| &lt;STUDENT 1 NAME&gt; | &lt;ID 1&gt; |
-| &lt;STUDENT 2 NAME&gt; | &lt;ID 2&gt; |
-| &lt;STUDENT 3 NAME&gt; | &lt;ID 3&gt; |
-| &lt;STUDENT 4 NAME&gt; | &lt;ID 4&gt; |
+| Chandr Pal Singh Rawat | 60648 |
+| Harshvardhan Kant | 60620 |
+| Deepanshu Devtalla | 60920 |
+| Komal | 62610 |
 
 This project is a record of student's work carried out by them in the partial fulfilment of the requirements for the award of degree of Bachelor of Technology in Information Technology, College of Technology, Govind Ballabh Pant University of Agriculture & Technology, Pantnagar.
 
 | | |
 |---|---|
 | _______________________________ | _______________________________ |
-| **&lt;PROJECT GUIDE NAME&gt;** | **Dr. H. L. Mandoria** |
-| &lt;Designation&gt;, Department of Information Technology | Professor, Department of Information Technology |
+| **Er. Subodh Prashad** | **Dr. H. L. Mandoria** |
+| Assistant Professor, Department of Information Technology | Professor, Department of Information Technology |
 | Project Guide | HOD, IT Department |
 
 *[VERIFY: current HOD name before printing.]*
@@ -74,7 +74,7 @@ This project is a record of student's work carried out by them in the partial fu
 **COLLEGE OF TECHNOLOGY**<br/>
 **GOVIND BALLABH PANT UNIVERSITY OF AGRICULTURE AND TECHNOLOGY,**<br/>
 **PANTNAGAR - 263145 DISTRICT - UDHAM SINGH NAGAR (UTTARAKHAND)**<br/>
-&lt;MONTH, YEAR&gt;
+December, 2026
 
 </div>
 
@@ -129,20 +129,20 @@ This project is a record of student's work carried out by them in the partial fu
 
 </div>
 
-We express our sincere gratitude to our project guide, **&lt;GUIDE NAME&gt;**, &lt;Designation&gt;, Department of Information Technology, for the guidance, encouragement and technical direction provided throughout the project *“Automatic Number Plate Recognition System for Vehicle Identification using Optical Character Recognition”* (TIT-495 A). The guide's advice on defining a realistic scope, on measuring accuracy fairly and on treating vehicle data responsibly shaped both the system and this report.
+We express our sincere gratitude to our project guide, **Er. Subodh Prashad**, Assistant Professor, Department of Information Technology, for the guidance, encouragement and technical direction provided throughout the project *“Automatic Number Plate Recognition System for Vehicle Identification using Optical Character Recognition”* (TIT-495 A). The guide's advice on defining a realistic scope, on measuring accuracy fairly and on treating vehicle data responsibly shaped both the system and this report.
 
 We are thankful to **Dr. Lokesh Varshney**, Dean, College of Technology, and to **Dr. H. L. Mandoria**, Head, Department of Information Technology, for providing the academic environment, laboratory facilities and support that made this work possible. *[VERIFY: current Dean and HOD.]*
 
-We also thank the faculty members of the Department of Information Technology, **Dr. Ashok Kumar, Dr. Shri Prakash Dwivedi, Er. B. K. Pandey, Er. Sanjay Joshi, Dr. Govind Verma, Dr. Subodh Prasad** and **Er. Shikha Goswami**, and the laboratory staff of the department, for their valuable suggestions and cooperation during the course of the project. *[VERIFY: current faculty roster.]* We are grateful to the security staff of the college gate for explaining the present entry procedure. *[VERIFY: keep only if true.]*
+We also thank the faculty members of the Department of Information Technology, **Dr. Ashok Kumar, Dr. Shri Prakash Dwivedi, Er. B. K. Pandey, Er. Sanjay Joshi, Dr. Govind Verma** and **Er. Shikha Goswami**, and the laboratory staff of the department, for their valuable suggestions and cooperation during the course of the project. *[VERIFY: current faculty roster.]* We are grateful to the security staff of the college gate for explaining the present entry procedure. *[VERIFY: keep only if true.]*
 
 Finally, we thank our classmates and friends for their help and feedback, and our families for their constant support and encouragement.
 
 | Group Members | ID No. | Signature |
 |---|---|---|
-| &lt;Student 1&gt; | &lt;ID 1&gt; | _________________ |
-| &lt;Student 2&gt; | &lt;ID 2&gt; | _________________ |
-| &lt;Student 3&gt; | &lt;ID 3&gt; | _________________ |
-| &lt;Student 4&gt; | &lt;ID 4&gt; | _________________ |
+| Chandr Pal Singh Rawat | 60648 | _________________ |
+| Harshvardhan Kant | 60620 | _________________ |
+| Deepanshu Devtalla | 60920 | _________________ |
+| Komal | 62610 | _________________ |
 
 <div style="page-break-after: always;"></div>
 
@@ -152,13 +152,13 @@ Finally, we thank our classmates and friends for their help and feedback, and ou
 
 </div>
 
-Vehicle entry at the main gate of the college campus is controlled manually. The security guard admits vehicles that carry a windscreen tag and writes the number, time and destination of every untagged car in a paper register. Tagged vehicles leave no record, a tag moved to another vehicle goes unnoticed, and the register cannot be searched or summarised. Automatic number plate recognition (ANPR) could close these gaps, but off-the-shelf readers perform poorly on Indian plates because of varied fonts, two-row layouts and non-standard plates.
+Vehicle entry at the main gate of the college campus is controlled manually. The security guard admits vehicles that carry a windscreen tag and writes the number, time and destination of every untagged car in a paper register. Tagged vehicles leave no record, a moved tag goes unnoticed, and the register cannot be searched. Automatic number plate recognition (ANPR) could close these gaps, but off-the-shelf readers perform poorly on Indian plates because of varied fonts, two-row layouts and non-standard plates.
 
-This project presents a Gate Vehicle Entry System that reads the number plate of an arriving vehicle from a photograph, recorded video or live camera, compares it with the list of vehicles registered by the college and advises the guard to **Allow** or **Check**. The system advises and the guard decides. An Allow is given only for an exact, confident and format-valid match with an active registered vehicle; every other case, including any internal failure, results in Check. For visitors, the plate and time are filled in automatically and the guard records only the purpose. Administrators manage registered vehicles, search entries, including misread plates, and view reports; sensitive actions are audited.
+This project presents a Gate Vehicle Entry System that reads an arriving vehicle's plate from a photograph, video or live camera, compares it with the college's registered vehicles and advises the guard to **Allow** or **Check**. The system advises and the guard decides. An Allow is given only for an exact, confident and format-valid match with an active registered vehicle; every other case, including any internal failure, results in Check. For visitors, the plate and time are filled in automatically and the guard records only the purpose. Administrators manage registered vehicles, search entries, including misread plates, and view reports; sensitive actions are audited.
 
 The recognition pipeline uses a YOLO-based plate detector and a compact transformer-based plate OCR model, both executed on the CPU with ONNX Runtime, followed by a rule-based Indian plate grammar that validates standard state/RTO and Bharat (BH) series formats and corrects look-alike characters by position without ever overwriting the raw read. For video, a tracker selects the best crops of each vehicle and character-level voting combines their reads into one entry per vehicle. The backend uses FastAPI and PostgreSQL, the interface React and TypeScript, with live updates through Server-Sent Events, and the whole system runs offline on one laptop.
 
-An automated suite of 350 tests, all passing, verifies the decision rule, grammar, voting, tracking, access control and the API. A benchmark on a CPU laptop processed 24.8 to 36.9 frames per second, well above the target of 5. *[PLACEHOLDER: one sentence on recognition accuracy (baseline vs fine-tuned exact-match on the locked test set) and pilot outcome, once measured.]*
+An automated suite of 350 tests, all passing, verifies the decision rule, grammar, voting, tracking, access control and the API. A benchmark on a CPU laptop processed 24.8 to 36.9 frames per second, well above the target of 5. *[PLACEHOLDER: accuracy and pilot results.]*
 
 **Keywords:** Automatic Number Plate Recognition, Optical Character Recognition, YOLO, ONNX Runtime, Indian Number Plates, Plate Grammar, Multi-frame Voting, FastAPI, PostgreSQL, React, Server-Sent Events, Gate Access Control
 

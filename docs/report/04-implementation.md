@@ -114,6 +114,7 @@ The database uses PostgreSQL 16, and its schema is created by three versioned Al
 
 ```mermaid
 erDiagram
+    direction LR
     users ||--o{ sessions : has
     users ||--o{ audit_log : performs
     users ||--o{ entries : resolves
@@ -177,34 +178,7 @@ Table 3 describes each table and its main constraints.
 
 Figure 6 shows how a vehicle passage moves from the camera to a saved entry, including the Allow/Check decision implemented in `gate_api.services.decision`.
 
-```mermaid
-flowchart TD
-    A[Vehicle in view] --> B[Detect, track, collect best crops]
-    B --> C[OCR on crops, vote, grammar]
-    C --> D[Worker posts read + crop]
-    D --> E{Same plate within<br/>duplicate window?}
-    E -->|yes| E1[Return existing entry]
-    E -->|no| F{Plate read?}
-    F -->|no| CK1[CHECK: UNREADABLE]
-    F -->|yes| G{Format valid?}
-    G -->|no| CK2[CHECK: INVALID_FORMAT]
-    G -->|yes| H{Confidence at or above<br/>threshold?}
-    H -->|no| CK3[CHECK: LOW_CONFIDENCE]
-    H -->|yes| I{Exact match in<br/>registered list?}
-    I -->|no| CK4[CHECK: NOT_REGISTERED<br/>+ Did you mean...?]
-    I -->|yes| J{Status active and<br/>not expired?}
-    J -->|blocked / inactive / expired| CK5[CHECK: BLOCKED /<br/>INACTIVE / EXPIRED]
-    J -->|yes| AL[ALLOW: REGISTERED<br/>outcome auto_allowed]
-    CK1 & CK2 & CK3 & CK4 & CK5 --> K[Entry saved as pending,<br/>SSE alert to guard]
-    K --> L{Guard action}
-    L -->|correct plate| M[Re-run decision]
-    M --> L
-    L -->|Allowed / Turned away + purpose| N[Entry resolved, audited]
-    L -->|no action in 10 min| O[Marked unresolved]
-    AL --> P[(Entry saved, SSE to screens)]
-    N --> P
-    O --> P
-```
+![Vehicle passage workflow and decision flowchart](figures/fig6.png)
 
 <div align="center"><b>Figure 6: Vehicle Passage Workflow and Allow/Check Decision Flowchart</b></div>
 
@@ -289,34 +263,9 @@ anpr-system/
 
 ## 4.3 Use Case Design
 
-Figure 8 shows the system boundary, its three actors and their main interactions. *[Redraw as a standard UML use case diagram (ovals inside a system box) in draw.io or StarUML for the final print.]*
+Figure 8 shows the system boundary, its three actors and their main interactions. The Admin also performs every Guard use case; those associations are left out of the diagram for clarity.
 
-```mermaid
-flowchart LR
-    G((Guard))
-    A((Admin))
-    W((Camera<br/>Worker))
-    subgraph SYS[Gate Vehicle Entry System]
-        UC1([Log in / log out])
-        UC2([View live Allow/Check result])
-        UC3([Upload vehicle photo])
-        UC4([Correct misread plate])
-        UC5([Record visitor purpose and outcome])
-        UC6([Add manual entry])
-        UC7([View today's entries])
-        UC8([Manage registered vehicles])
-        UC9([Import vehicles from CSV/Excel])
-        UC10([Search entries and view details])
-        UC11([View and export reports])
-        UC12([Manage users, purposes, settings])
-        UC13([View audit log])
-        UC14([Post vehicle read])
-        UC15([Send heartbeat])
-    end
-    G --- UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC7
-    A --- UC1 & UC8 & UC9 & UC10 & UC11 & UC12 & UC13
-    W --- UC14 & UC15
-```
+![UML use case diagram](figures/fig8.png)
 
 <div align="center"><b>Figure 8: UML Use Case Diagram</b></div>
 

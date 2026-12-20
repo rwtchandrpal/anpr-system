@@ -21,8 +21,8 @@ department's report standard. One Markdown file per part, in print order:
 
 Search the files for `<`, `[PLACEHOLDER` and `[VERIFY`.
 
-- **Team details**: names, ID numbers, guide name and designation, month and year (cover,
-  certificate, acknowledgement, reference 52), and each member's vita and photograph.
+- **Vitae**: each member's date of birth, school, address, email, mobile and photograph
+  (Appendix C). Names, IDs, pronouns, guide and date are filled in.
 - **Results**: Table 9 (accuracy), the related sentences in the abstract, Hindi abstract,
   §5.3 and §6.1, once the locked test set and fine-tuning are done. Do not invent numbers.
 - **Screenshots**: Figures 10–15, using the demo data in `docs/demo/` (no real plates).

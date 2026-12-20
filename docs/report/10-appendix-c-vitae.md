@@ -4,7 +4,7 @@
 
 </div>
 
-<!-- One page per group member. Replace every <PLACEHOLDER> and use He/She as appropriate. -->
+<!-- One page per group member. Replace every remaining placeholder. -->
 
 <div align="center">
 
@@ -14,11 +14,11 @@
 
 </div>
 
-The author, **&lt;STUDENT 1 FULL NAME&gt;** (ID No.: &lt;ID 1&gt;) was born on &lt;DD-MM-YYYY&gt;. He/She passed his/her High School & Intermediate from &lt;School Name, City&gt;. He/She joined as an undergraduate student in College of Technology, Govind Ballabh Pant University of Agriculture & Technology, Pantnagar for the programme Bachelor of Technology (Information Technology).
+The author, **Chandr Pal Singh Rawat** (ID No.: 60648) was born on &lt;DD-MM-YYYY&gt;. He passed his High School & Intermediate from &lt;School Name, City&gt;. He joined as an undergraduate student in College of Technology, Govind Ballabh Pant University of Agriculture & Technology, Pantnagar for the programme Bachelor of Technology (Information Technology).
 
 ```text
 Address for correspondence:
-<STUDENT 1 FULL NAME>
+Chandr Pal Singh Rawat
 <Street / Locality, City (Pin Code)>
 Email: <email@example.com>
 Mobile: <10-digit number>
@@ -34,11 +34,11 @@ Mobile: <10-digit number>
 
 </div>
 
-The author, **&lt;STUDENT 2 FULL NAME&gt;** (ID No.: &lt;ID 2&gt;) was born on &lt;DD-MM-YYYY&gt;. He/She passed his/her High School & Intermediate from &lt;School Name, City&gt;. He/She joined as an undergraduate student in College of Technology, Govind Ballabh Pant University of Agriculture & Technology, Pantnagar for the programme Bachelor of Technology (Information Technology).
+The author, **Harshvardhan Kant** (ID No.: 60620) was born on &lt;DD-MM-YYYY&gt;. He passed his High School & Intermediate from &lt;School Name, City&gt;. He joined as an undergraduate student in College of Technology, Govind Ballabh Pant University of Agriculture & Technology, Pantnagar for the programme Bachelor of Technology (Information Technology).
 
 ```text
 Address for correspondence:
-<STUDENT 2 FULL NAME>
+Harshvardhan Kant
 <Street / Locality, City (Pin Code)>
 Email: <email@example.com>
 Mobile: <10-digit number>
@@ -54,11 +54,11 @@ Mobile: <10-digit number>
 
 </div>
 
-The author, **&lt;STUDENT 3 FULL NAME&gt;** (ID No.: &lt;ID 3&gt;) was born on &lt;DD-MM-YYYY&gt;. He/She passed his/her High School & Intermediate from &lt;School Name, City&gt;. He/She joined as an undergraduate student in College of Technology, Govind Ballabh Pant University of Agriculture & Technology, Pantnagar for the programme Bachelor of Technology (Information Technology).
+The author, **Deepanshu Devtalla** (ID No.: 60920) was born on &lt;DD-MM-YYYY&gt;. He passed his High School & Intermediate from &lt;School Name, City&gt;. He joined as an undergraduate student in College of Technology, Govind Ballabh Pant University of Agriculture & Technology, Pantnagar for the programme Bachelor of Technology (Information Technology).
 
 ```text
 Address for correspondence:
-<STUDENT 3 FULL NAME>
+Deepanshu Devtalla
 <Street / Locality, City (Pin Code)>
 Email: <email@example.com>
 Mobile: <10-digit number>
@@ -74,11 +74,11 @@ Mobile: <10-digit number>
 
 </div>
 
-The author, **&lt;STUDENT 4 FULL NAME&gt;** (ID No.: &lt;ID 4&gt;) was born on &lt;DD-MM-YYYY&gt;. He/She passed his/her High School & Intermediate from &lt;School Name, City&gt;. He/She joined as an undergraduate student in College of Technology, Govind Ballabh Pant University of Agriculture & Technology, Pantnagar for the programme Bachelor of Technology (Information Technology).
+The author, **Komal** (ID No.: 62610) was born on &lt;DD-MM-YYYY&gt;. She passed her High School & Intermediate from &lt;School Name, City&gt;. She joined as an undergraduate student in College of Technology, Govind Ballabh Pant University of Agriculture & Technology, Pantnagar for the programme Bachelor of Technology (Information Technology).
 
 ```text
 Address for correspondence:
-<STUDENT 4 FULL NAME>
+Komal
 <Street / Locality, City (Pin Code)>
 Email: <email@example.com>
 Mobile: <10-digit number>

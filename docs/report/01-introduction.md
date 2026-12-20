@@ -59,6 +59,7 @@ flowchart LR
         D2 --> G2[(Entry saved:<br/>searchable, reports)]
         F2 --> G2
     end
+    EX ~~~ PR
 ```
 
 <div align="center"><b>Figure 1: Existing Manual Gate Workflow vs. Proposed System</b></div>
