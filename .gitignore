@@ -46,3 +46,7 @@ docs/study/b.e-ece-19-23-batchno-37.pdf
 .DS_Store
 Thumbs.db
 *.tsbuildinfo
+
+# Local coding-agent instructions (not committed)
+AGENTS.md
+CLAUDE.md

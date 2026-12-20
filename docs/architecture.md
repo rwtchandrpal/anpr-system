@@ -1,4 +1,4 @@
-# Architecture: Gate Vehicle Entry System
+# Architecture: ANPR-SYSTEM
 
 | | |
 |---|---|

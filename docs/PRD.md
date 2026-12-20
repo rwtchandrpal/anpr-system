@@ -1,4 +1,4 @@
-# PRD: Gate Vehicle Entry System
+# PRD: Automatic number plate recognition system for vehicle identification using optical character recognition.
 
 | | |
 |---|---|
@@ -12,7 +12,7 @@
 
 ## 1. Summary
 
-We will build a system for the campus entry gate that reads a vehicle's number plate from a camera, checks it against the list of registered vehicles, and tells the guard **Allow** or **Check**. Every entry is saved, so the paper register is replaced by a searchable record with reports. For visitors, the plate and time are filled in automatically; the guard only adds the purpose of the visit.
+We will build a automatic number plate recognition system for the campus entry gate that reads a vehicle's number plate from a camera, checks it against the list of registered vehicles, and tells the guard **Allow** or **Check**. Every entry is saved, so the paper register is replaced by a searchable record with reports. For visitors, the plate and time are filled in automatically; the guard only adds the purpose of the visit.
 
 The system **advises; the guard decides**. It never opens a barrier.
 
