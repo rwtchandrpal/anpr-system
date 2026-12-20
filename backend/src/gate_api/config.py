@@ -16,6 +16,12 @@ class Settings(BaseSettings):
     local_timezone: str = "Asia/Kolkata"
     max_upload_mb: int = 8
 
+    # Worker (architecture §5.2). The worker sends WORKER_TOKEN as a bearer header.
+    worker_token: str = ""
+    camera_offline_seconds: int = 15
+    # Periodic jobs (camera status, unresolved Checks). Tests turn them off.
+    background_jobs: bool = True
+
     # Login sessions (architecture §10).
     session_idle_hours: int = 12
     session_max_days: int = 7

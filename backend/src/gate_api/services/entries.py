@@ -4,14 +4,15 @@ Raw OCR output is never overwritten; corrections go in their own fields plus aud
 """
 
 import logging
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
+import numpy as np
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from anpr_core.grammar import normalize
-from anpr_core.types import PlateRead
+from anpr_core.grammar import normalize, validate
+from anpr_core.types import PlateBox, PlateRead
 from gate_api.models import Entry, VisitPurpose
 from gate_api.services import audit, decision, images
 from gate_api.services.registry import DbRegistry
@@ -46,8 +47,12 @@ def create_from_read(
     camera_id: int | None = None,
     track_key: str | None = None,
     model_version: str | None = None,
+    crop_jpeg: bytes | None = None,
 ) -> Entry:
-    """Decide and store one entry. Never raises for a bad read: it becomes a Check."""
+    """Decide and store one entry. Never raises for a bad read: it becomes a Check.
+
+    The crop comes from ``read.crop`` or, for worker posts, from ``crop_jpeg``.
+    """
     entry = Entry(
         captured_at=captured_at,
         source=source,
@@ -68,10 +73,13 @@ def create_from_read(
         entry.frames_used = read.frames_used
         entry.model_version = read.model_version
         entry.latency_ms = dict(read.latency_ms)
-        try:
+    try:
+        if crop_jpeg:
+            entry.crop_path = images.save_jpeg(crop_jpeg, captured_at)
+        elif read is not None and read.crop.size:
             entry.crop_path = images.save_crop(read.crop, captured_at)
-        except Exception:
-            log.exception("Could not save crop; entry is kept without an image")
+    except Exception:
+        log.exception("Could not save crop; entry is kept without an image")
 
     try:
         threshold = confidence_threshold(db)
@@ -202,3 +210,136 @@ def active_purposes(db: Session) -> list[VisitPurpose]:
             .order_by(VisitPurpose.sort_order, VisitPurpose.id)
         )
     )
+
+
+def read_from_worker(data: dict[str, Any]) -> PlateRead:
+    """Rebuild a PlateRead from a worker post. Format validity is re-checked here: the API
+    does not take the worker's word for it."""
+    plate = data.get("corrected") or data.get("normalized") or ""
+    fmt = validate(plate)
+    return PlateRead(
+        raw_text=data.get("raw_text", ""),
+        normalized=data.get("normalized", ""),
+        corrected=data.get("corrected"),
+        corrections=list(data.get("corrections", [])),
+        plate_format=fmt.plate_format,
+        format_valid=bool(data.get("format_valid")) and fmt.format_valid,
+        confidence=float(data.get("confidence", 0.0)),
+        char_confidences=list(data.get("char_confidences", [])),
+        box=PlateBox((0, 0, 0, 0), 0.0),
+        crop=np.zeros((0, 0, 3), dtype=np.uint8),
+        frames_used=int(data.get("frames_used", 1)),
+        model_version=data.get("model_version", ""),
+        latency_ms=dict(data.get("latency_ms", {})),
+    )
+
+
+def find_duplicate(
+    db: Session, *, track_key: str, plate: str, captured_at: datetime, window_seconds: int
+) -> Entry | None:
+    """An existing entry for the same track (retry), or the same plate seen within the
+    duplicate window (PRD R-10). Near-miss plates are never merged."""
+    existing = db.scalar(select(Entry).where(Entry.track_key == track_key))
+    if existing is not None or not plate:
+        return existing
+    window = timedelta(seconds=window_seconds)
+    return db.scalar(
+        select(Entry)
+        .where(
+            Entry.plate == plate,
+            Entry.captured_at >= captured_at - window,
+            Entry.captured_at <= captured_at + window,
+        )
+        .order_by(Entry.captured_at.desc())
+        .limit(1)
+    )
+
+
+def create_from_worker(
+    db: Session,
+    data: dict[str, Any],
+    crop_jpeg: bytes | None,
+    *,
+    today: date,
+    window_seconds: int,
+) -> tuple[Entry, bool]:
+    """Store a worker read unless it duplicates one. Returns (entry, created)."""
+    read = read_from_worker(data)
+    duplicate = find_duplicate(
+        db,
+        track_key=data["track_key"],
+        plate=read.plate,
+        captured_at=data["captured_at"],
+        window_seconds=window_seconds,
+    )
+    if duplicate is not None:
+        log.info("Skipped duplicate read %s (entry %s)", data["track_key"], duplicate.id)
+        return duplicate, False
+    source = "live" if data.get("source") == "live" else "video"
+    entry = create_from_read(
+        db,
+        read,
+        source=source,
+        captured_at=data["captured_at"],
+        today=today,
+        camera_id=data["camera_id"],
+        track_key=data["track_key"],
+        model_version=read.model_version,
+        crop_jpeg=crop_jpeg,
+    )
+    return entry, True
+
+
+def create_manual(
+    db: Session,
+    raw_plate: str,
+    *,
+    actor_id: int,
+    today: date,
+    now: datetime,
+    ip: str | None = None,
+) -> Entry:
+    """Guard-typed plate for a vehicle the camera could not read (PRD G-7). Treated like a
+    guard correction: Allow only on an exact match with an active registered vehicle."""
+    plate = normalize(raw_plate)
+    if not plate or len(plate) > 11:
+        raise EntryError("Type the plate number (letters and digits only)", "plate")
+    entry = Entry(captured_at=now, source="manual", plate_guard_corrected=plate, frames_used=0)
+    result = decision.safe_decide(
+        None, plate, DbRegistry(db), confidence_threshold(db), today, guard_corrected=True
+    )
+    _apply(entry, result)
+    entry.outcome = result.outcome
+    db.add(entry)
+    db.flush()
+    db.refresh(entry)
+    audit.record(
+        db,
+        "entry.manual",
+        user_id=actor_id,
+        entity="entry",
+        entity_id=entry.id,
+        after=snapshot(entry),
+        ip=ip,
+    )
+    return entry
+
+
+def mark_unresolved(db: Session, *, now: datetime, after_minutes: int) -> list[Entry]:
+    """Pending Checks older than ``after_minutes`` become ``unresolved`` (the vehicle went
+    through without the guard recording a decision). Returns the changed entries."""
+    cutoff = now - timedelta(minutes=after_minutes)
+    stale = list(
+        db.scalars(select(Entry).where(Entry.outcome == "pending", Entry.captured_at < cutoff))
+    )
+    for entry in stale:
+        entry.outcome = "unresolved"
+    if stale:
+        db.flush()
+        audit.record(
+            db,
+            "entry.unresolved",
+            entity="entry",
+            after={"ids": [e.id for e in stale], "after_minutes": after_minutes},
+        )
+    return stale

@@ -11,9 +11,11 @@ from gate_api.models import Entry, RegisteredVehicle, User
 from gate_api.routers.errors import field_error
 from gate_api.schemas.common import Page
 from gate_api.schemas.entries import EntryOut, PlateCorrection, Resolution, VehicleSummary
+from gate_api.schemas.worker import ManualEntry
 from gate_api.security import DB, CurrentUser
 from gate_api.services import audit, images
 from gate_api.services import entries as entry_service
+from gate_api.services.events import bus
 from gate_api.timeutil import local_day_bounds, local_today, now_utc
 
 router = APIRouter(prefix="/entries", tags=["entries"])
@@ -78,6 +80,30 @@ def get_entry(entry_id: int, db: DB, user: CurrentUser) -> EntryOut:
     return entry_out(db, get_visible_entry(db, entry_id, user))
 
 
+def publish(event: str, out: EntryOut) -> EntryOut:
+    """Tell open screens about a new or changed entry (SSE), then return it."""
+    bus.publish(event, out.model_dump(mode="json"))
+    return out
+
+
+@router.post("/manual", status_code=status.HTTP_201_CREATED)
+def manual_entry(body: ManualEntry, request: Request, db: DB, user: CurrentUser) -> EntryOut:
+    """Guard types the plate of a vehicle the camera missed (PRD G-7)."""
+    try:
+        entry = entry_service.create_manual(
+            db,
+            body.plate,
+            actor_id=user.id,
+            today=local_today(),
+            now=now_utc(),
+            ip=security.client_ip(request),
+        )
+    except entry_service.EntryError as exc:
+        raise _entry_error(exc) from exc
+    db.commit()
+    return publish("entry.created", entry_out(db, entry))
+
+
 def _entry_error(exc: entry_service.EntryError) -> HTTPException:
     if exc.field:
         return field_error(exc.field, str(exc))
@@ -101,7 +127,7 @@ def correct_plate(
     except entry_service.EntryError as exc:
         raise _entry_error(exc) from exc
     db.commit()
-    return entry_out(db, entry)
+    return publish("entry.updated", entry_out(db, entry))
 
 
 @router.post("/{entry_id}/resolve")
@@ -123,7 +149,7 @@ def resolve_entry(
     except entry_service.EntryError as exc:
         raise _entry_error(exc) from exc
     db.commit()
-    return entry_out(db, entry)
+    return publish("entry.updated", entry_out(db, entry))
 
 
 @router.get("/{entry_id}/crop")

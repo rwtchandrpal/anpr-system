@@ -26,8 +26,12 @@ def _read_password(from_stdin: bool) -> str:
 def create_admin(username: str, password: str, display_name: str | None) -> int:
     try:
         data = TypeAdapter(UserCreate).validate_python(
-            {"username": username, "password": password, "display_name": display_name,
-             "role": "admin"}
+            {
+                "username": username,
+                "password": password,
+                "display_name": display_name,
+                "role": "admin",
+            }
         )
     except ValidationError as exc:
         print(f"Invalid input: {exc.errors()[0]['loc'][0]}: {exc.errors()[0]['msg']}")

@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 
-from gate_api.routers.entries import entry_out
+from gate_api.routers.entries import entry_out, publish
 from gate_api.routers.errors import read_upload
 from gate_api.schemas.entries import EntryOut
 from gate_api.security import DB, CurrentUser
@@ -53,4 +53,4 @@ async def recognise_photo(
             model_version=reader.model_version,
         )
     db.commit()
-    return entry_out(db, entry)
+    return publish("entry.created", entry_out(db, entry))

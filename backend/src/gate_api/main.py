@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
@@ -8,9 +9,20 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from gate_api import db as database
+from gate_api import jobs
 from gate_api.config import settings
-from gate_api.routers import auth, entries, purposes, recognitions, users, vehicles
+from gate_api.routers import (
+    auth,
+    entries,
+    events,
+    purposes,
+    recognitions,
+    users,
+    vehicles,
+    worker,
+)
 from gate_api.services import recognition
+from gate_api.services.events import bus
 
 log = logging.getLogger(__name__)
 _WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
@@ -21,7 +33,11 @@ async def lifespan(app: FastAPI):
     # Load models once. Tests may set app.state.engine before start-up to skip this.
     if getattr(app.state, "engine", None) is None:
         app.state.engine = recognition.load_engine(settings.model_dir)
+    bus.bind(asyncio.get_running_loop())
+    tasks = jobs.start() if settings.background_jobs else []
     yield
+    for task in tasks:
+        task.cancel()
 
 
 def create_app() -> FastAPI:
@@ -68,7 +84,7 @@ def create_app() -> FastAPI:
         ok = db_ok and models["loaded"]
         return {"status": "ok" if ok else "degraded", "db": db_ok, "models": models}
 
-    for module in (auth, users, vehicles, recognitions, entries, purposes):
+    for module in (auth, users, vehicles, recognitions, entries, purposes, events, worker):
         api.include_router(module.router)
     app.include_router(api)
     return app

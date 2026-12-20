@@ -347,7 +347,7 @@ erDiagram
 
 Index: GIN `pg_trgm` on `plate` (fuzzy suggestions).
 
-**`cameras`**: one row for the pilot; the table keeps entries traceable to a source.
+**`cameras`**: one row for the pilot; the table keeps entries traceable to a source. Columns: `id` (set by the worker's `CAMERA_ID`), `name`, `source` (display only, never credentials), `last_heartbeat_at`, `fps`, `queue_size`, `worker_run_id`. A heartbeat (or the first worker post) creates the row; a camera is offline when its last heartbeat is older than `CAMERA_OFFLINE_SECONDS` (default 15).
 
 | Column | Type | Notes |
 |---|---|---|
@@ -429,8 +429,10 @@ Indexes: `(captured_at DESC)`; `(plate, captured_at DESC)`; GIN `pg_trgm` on `pl
 ### 7.3 Duplicates
 
 1. **Same track**: unique `track_key` (worker retries are safe).
-2. **Same plate re-seen**: if an entry with the same `plate` exists within `duplicate_window_seconds`, the API does not create a new entry; it returns the existing one and logs the skip (PRD R-10).
+2. **Same plate re-seen**: if an entry with the same `plate` exists within ± `duplicate_window_seconds` of `captured_at`, the API does not create a new entry; it returns the existing one and logs the skip (PRD R-10).
 3. **Near-miss plates** are never merged automatically; they only produce `suggested_vehicle_id`.
+
+A duplicate POST returns `200` with `{created: false, entry}`; a new entry returns `201` with `{created: true, entry}` and is published as `entry.created`. The API re-checks the plate format itself and does not trust the worker's `format_valid`.
 
 ### 7.4 Search (PRD A-4)
 
@@ -472,6 +474,7 @@ Base path `/api`. JSON unless noted. **Roles**: G = guard, A = admin, W = worker
 | GET | `/reports/hourly` | A | Entries per hour of day (busy hours) | A-7 |
 | GET | `/reports/purposes` | A | Visitor purposes | A-7 |
 | GET | `/events/stream` | G | SSE stream (see below) | G-8 |
+| GET | `/cameras` | G | Camera status: online, fps, queue size, last heartbeat | G-9 |
 | GET, PATCH | `/settings` | A | Runtime settings | A-10 |
 | GET | `/audit` | A | Audit log viewer | |
 | POST | `/worker/entries` | W | Worker posts a read + crop (multipart) | R-7 |
@@ -501,12 +504,13 @@ backend/src/gate_api/
   db.py              # engine, session dependency
   security.py        # password hashing, sessions, role dependencies, worker token
   cli.py             # admin commands, e.g. `python -m gate_api.cli create-admin`
+  jobs.py            # background jobs: camera status (5 s), unresolved Checks (60 s)
   models/            # SQLAlchemy ORM models (one file per table group)
   schemas/           # Pydantic request/response models
   routers/           # auth, users, vehicles, recognitions, entries, purposes,
                      # reports, events, settings, audit, worker
   services/          # decision, entries (create/dedup/correct/resolve), search,
-                     # reports, events (SSE bus), audit, images, retention, imports
+                     # reports, events (SSE bus), cameras, audit, images, retention, imports
 backend/alembic/     # migrations
 ```
 
@@ -536,7 +540,7 @@ Guard screen rules (PRD §7): readable from ~1 m, colour **plus** text/icon, one
 | Sessions | Random 256-bit token in an `HttpOnly; Secure; SameSite=Strict` cookie; only its hash is stored; 12 h idle / 7 day absolute expiry |
 | CSRF | SameSite=Strict + `Origin` header check on state-changing requests |
 | Authorisation | Role checked server-side on every route (deny by default: only `security.PUBLIC_ROUTES` skip the login check, and a test enforces it); guards can only list today's entries |
-| Worker auth | Long random `WORKER_TOKEN` in `.env`, sent as a bearer header; only `/worker/*` routes accept it |
+| Worker auth | Long random `WORKER_TOKEN` in `.env`, sent as a bearer header (at least 24 characters, compared in constant time; unset or placeholder rejects every worker call); only `/worker/*` routes accept it, and they accept nothing else |
 | Transport | HTTPS via Caddy `tls internal` on the LAN, including the guard laptop |
 | Input | Pydantic validation; ORM queries only; uploads limited to JPEG/PNG and a size cap; OCR text validated before storage |
 | Images | `media/crops/YYYY/MM/DD/<uuid>.jpg`, outside the frontend's static folder; served only via `/entries/{id}/crop`, each view audited |

@@ -22,6 +22,7 @@ class EntryOut(BaseModel):
     id: int
     captured_at: datetime
     source: str
+    camera_id: int | None
     plate: str | None
     plate_raw: str | None
     plate_normalized: str | None

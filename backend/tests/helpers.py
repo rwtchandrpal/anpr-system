@@ -68,3 +68,23 @@ class FakeReader:
         if isinstance(self.result, Exception):
             raise self.result
         return self.result
+
+
+def api_routes(app) -> list:
+    """Every HTTP route as (methods, path, dependant).
+
+    FastAPI 0.16x keeps included routers as ``_IncludedRouter`` objects in ``app.routes``, so
+    walking ``app.routes`` for ``APIRoute`` alone silently finds nothing.
+    """
+    from fastapi.routing import APIRoute
+
+    found = []
+    for route in app.routes:
+        if isinstance(route, APIRoute):
+            found.append((route.methods, route.path, route.dependant))
+        contexts = getattr(route, "effective_route_contexts", None)
+        if contexts is not None:
+            for ctx in contexts() if callable(contexts) else contexts:
+                if ctx.methods:
+                    found.append((ctx.methods, ctx.path, ctx.dependant))
+    return found

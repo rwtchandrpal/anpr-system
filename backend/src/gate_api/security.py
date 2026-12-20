@@ -113,5 +113,25 @@ AdminUser = Annotated[User, Depends(require_admin)]
 DB = Annotated[Session, Depends(get_db)]
 
 
+_PLACEHOLDER_TOKENS = {"", "change-me-to-a-long-random-string"}
+
+
+def require_worker(request: Request) -> None:
+    """Bearer WORKER_TOKEN check for /worker/* routes only (constant-time compare)."""
+    expected = settings.worker_token
+    header = request.headers.get("authorization", "")
+    scheme, _, token = header.partition(" ")
+    if (
+        expected in _PLACEHOLDER_TOKENS
+        or len(expected) < 24
+        or scheme.lower() != "bearer"
+        or not secrets.compare_digest(token.encode(), expected.encode())
+    ):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid worker token")
+
+
+WorkerAuth = Depends(require_worker)
+
+
 def client_ip(request: Request) -> str | None:
     return request.client.host if request.client else None

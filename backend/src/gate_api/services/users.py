@@ -45,8 +45,13 @@ def create_user(
     db.add(user)
     db.flush()
     audit.record(
-        db, "user.create", user_id=actor_id, entity="user", entity_id=user.id,
-        after=_snapshot(user), ip=ip,
+        db,
+        "user.create",
+        user_id=actor_id,
+        entity="user",
+        entity_id=user.id,
+        after=_snapshot(user),
+        ip=ip,
     )
     return user
 
@@ -71,7 +76,13 @@ def update_user(
         security.end_all_sessions(db, user.id)
     after = _snapshot(user) | ({"password_reset": True} if password_reset else {})
     audit.record(
-        db, "user.update", user_id=actor.id, entity="user", entity_id=user.id,
-        before=before, after=after, ip=ip,
+        db,
+        "user.update",
+        user_id=actor.id,
+        entity="user",
+        entity_id=user.id,
+        before=before,
+        after=after,
+        ip=ip,
     )
     return user

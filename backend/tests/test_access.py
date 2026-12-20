@@ -1,14 +1,15 @@
-"""Deny by default: every API route must require a login unless it is explicitly public."""
+"""Deny by default: every API route must require a login unless it is explicitly public.
+Worker routes (/api/worker/*) require the worker token instead."""
 
-from fastapi.routing import APIRoute
+from helpers import api_routes
 
 from gate_api import security
 from gate_api.main import app
 
 
-def _dependency_calls(route: APIRoute) -> set:
+def _dependency_calls(dependant) -> set:
     calls = set()
-    stack = list(route.dependant.dependencies)
+    stack = list(dependant.dependencies)
     while stack:
         dep = stack.pop()
         calls.add(dep.call)
@@ -16,14 +17,24 @@ def _dependency_calls(route: APIRoute) -> set:
     return calls
 
 
+def test_route_walk_finds_routes():
+    paths = {path for _, path, _ in api_routes(app)}
+    assert len(paths) > 20  # guards against the check below passing on an empty list
+    assert {"/api/entries/manual", "/api/worker/entries", "/api/events/stream"} <= paths
+
+
 def test_every_route_requires_login_unless_public():
     unprotected = []
-    for route in app.routes:
-        if not isinstance(route, APIRoute) or not route.path.startswith("/api"):
+    for methods, path, dependant in api_routes(app):
+        if not path.startswith("/api"):
             continue
-        for method in route.methods:
-            if (method, route.path) in security.PUBLIC_ROUTES:
+        calls = _dependency_calls(dependant)
+        for method in methods:
+            if (method, path) in security.PUBLIC_ROUTES:
                 continue
-            if security.current_user not in _dependency_calls(route):
-                unprotected.append(f"{method} {route.path}")
+            if path.startswith("/api/worker/"):
+                if security.require_worker not in calls or security.current_user in calls:
+                    unprotected.append(f"{method} {path} (worker token)")
+            elif security.current_user not in calls:
+                unprotected.append(f"{method} {path}")
     assert unprotected == []

@@ -125,3 +125,21 @@ def media_dir(tmp_path, monkeypatch) -> Path:
     path = tmp_path / "media"
     monkeypatch.setattr(settings, "media_dir", str(path))
     return path
+
+
+WORKER_TOKEN = "test-worker-token-0123456789abcdef"
+
+
+@pytest.fixture(autouse=True)
+def test_settings(monkeypatch) -> None:
+    """No background jobs in tests (they use their own DB sessions); a known worker token."""
+    from gate_api.config import settings
+
+    monkeypatch.setattr(settings, "background_jobs", False)
+    monkeypatch.setattr(settings, "worker_token", WORKER_TOKEN)
+
+
+@pytest.fixture
+def worker_client(client: TestClient) -> TestClient:
+    client.headers["Authorization"] = f"Bearer {WORKER_TOKEN}"
+    return client
