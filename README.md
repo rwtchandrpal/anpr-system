@@ -29,7 +29,29 @@ Copy-Item .env.example .env
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
+```
+
+Backend tests need PostgreSQL. Start it and create the test database once:
+
+```powershell
+docker compose up -d db
+docker compose exec db psql -U gate -c "create database gate_test"
 pytest
+```
+
+Database tests are skipped if the test database is not reachable. Set `TEST_DATABASE_URL`
+to use another one (default `postgresql+psycopg://gate:change-me@localhost:5432/gate_test`).
+
+Create or update the app database schema (migrations live in `backend/alembic/`):
+
+```powershell
+alembic -c backend/alembic.ini upgrade head
+```
+
+New migration after changing the ORM models in `backend/src/gate_api/models/`:
+
+```powershell
+alembic -c backend/alembic.ini revision --autogenerate -m "what changed"
 ```
 
 Run the database and API:
