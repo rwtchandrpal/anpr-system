@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     image_retention_days: int = 30
     confidence_threshold: float = 0.80
     duplicate_window_seconds: int = 120
+    unresolved_after_minutes: int = 10
 
     # Login sessions (architecture §10).
     session_idle_hours: int = 12
