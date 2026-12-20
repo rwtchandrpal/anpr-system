@@ -91,3 +91,30 @@ def test_lookalike_is_corrected_but_raw_text_kept():
     assert read.corrections == ["pos9:O->0"]
     assert read.format_valid
     assert read.confidence == pytest.approx(0.90)  # 0.95 minus one correction penalty
+
+
+class TestReadTrack:
+    def test_votes_over_crops(self):
+        rec = Recognizer([("MH12AB1234", 0.9), ("MH12A81234", 0.9), ("MH12AB1234", 0.9)])
+        pipeline = Pipeline(Detector([]), rec)
+        crops = [np.full((20, 80, 3), i, dtype=np.uint8) for i in range(3)]
+        read = pipeline.read_track(crops)
+        assert rec.batches == [3]  # one batched OCR call
+        assert read.plate == "MH12AB1234" and read.format_valid
+        assert read.frames_used == 3
+        assert read.raw_text == "MH12AB1234 | MH12A81234 | MH12AB1234"
+        assert read.confidence == pytest.approx(0.6)  # 2 of 3 agree at position 6
+        assert read.crop is crops[0]
+        assert set(read.latency_ms) == {"ocr", "grammar"}
+
+    def test_grammar_runs_after_voting(self):
+        rec = Recognizer([("MH12AB12O4", 0.95), ("MH12AB12O4", 0.95)])
+        read = Pipeline(Detector([]), rec).read_track([np.ones((20, 80, 3), np.uint8)] * 2)
+        assert read.corrected == "MH12AB1204" and read.corrections == ["pos9:O->0"]
+        assert read.confidence == pytest.approx(0.90)
+
+    def test_no_crops_or_no_text(self):
+        pipeline = Pipeline(Detector([]), Recognizer([("", 0.9)]))
+        assert pipeline.read_track([]) is None
+        assert pipeline.read_track([np.zeros((0, 0, 3), np.uint8)]) is None
+        assert pipeline.read_track([np.ones((20, 80, 3), np.uint8)]) is None

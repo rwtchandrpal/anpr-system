@@ -187,6 +187,16 @@ core/src/anpr_core/
   pipeline.py       # read_plate(image) for single photos; read_track(crops) for video
 ```
 
+```
+worker/src/gate_worker/
+  config.py         # settings from env / .env
+  capture.py        # latest-frame reader (webcam, RTSP, video file)
+  tracker.py        # ByteTrack-style IoU tracker
+  tracks.py         # best-K crop buffer per track and the emit rule
+  client.py         # API client with in-memory offline queue
+  main.py           # Worker loop: ROI, detect every N, track, read, post; heartbeat
+```
+
 ## 5. Data flows
 
 ### 5.1 Single photo (Phase 1, PRD R-1)
@@ -237,11 +247,12 @@ Worker details:
 
 - **Latest-frame reader**: a background thread calls `grab()` continuously and keeps only the newest frame, so processing never falls behind a buffered RTSP stream.
 - **Frame skipping**: run detection on every Nth frame (configurable, target 5–10 processed fps) inside a region of interest covering the lane.
-- **Tracking**: Ultralytics built-in ByteTrack with a pinned config. Each track is one vehicle.
+- **Tracking**: ByteTrack-style two-round IoU matching in `gate_worker/tracker.py` (confident detections first, then weak ones; new tracks only from confident ones; constant-velocity prediction; a track ends after 10 unmatched processed frames). Each track is one vehicle. Written in the worker instead of using the Ultralytics tracker because the detector is a plain ONNX model and the worker should not need torch.
 - **Best-crop buffer**: per track, keep the top K (default 3–5) crops by `quality.py` score.
 - **Emit rule**: a track is read once when it has K good crops, when it is lost, or 1.5 s after first sighting, whichever comes first. This keeps the time to Allow/Check under the 2 s target (PRD §7).
-- **Voting**: align reads of equal length and pick each character by summed confidence; reads of other lengths are outvoted by majority length.
+- **Voting**: align reads of equal length and pick each character by summed confidence; reads of other lengths are outvoted by majority length. A character's voted confidence is its summed confidence divided by the number of voting reads, so any disagreement lowers it (2 of 3 agreeing gives at most 0.67 × confidence, below the 0.80 threshold). Grammar correction runs after voting. `raw_text` keeps every read, `|`-separated.
 - **Idempotency**: `track_key = <camera_id>:<worker_run_id>:<track_id>`; the API has a unique index on it, so a retried POST cannot create a second entry.
+- **Unreadable vehicles**: a track whose plate gives no text, or whose OCR fails, is still posted with an empty read, so the guard gets a Check.
 - **Offline queue**: if the API is unreachable, the worker keeps up to N pending reads in memory and retries with backoff; it logs and drops the oldest beyond that.
 
 ### 5.3 Guard handles a Check
@@ -589,7 +600,7 @@ flowchart TB
 | `MODEL_DIR` | api, worker | Model files + manifest |
 | `WORKER_TOKEN` | api, worker | Worker authentication |
 | `CONFIDENCE_THRESHOLD`, `DUPLICATE_WINDOW_SECONDS`, `IMAGE_RETENTION_DAYS` | api | Defaults for `settings` |
-| `API_URL`, `CAMERA_SOURCE`, `CAMERA_ID`, `DETECT_EVERY_N`, `ROI` | worker | Capture and processing |
+| `API_URL`, `CAMERA_SOURCE`, `CAMERA_ID`, `CAMERA_NAME`, `DETECT_EVERY_N`, `ROI`, `BEST_K`, `MIN_CROP_QUALITY`, `EMIT_AFTER_SECONDS`, `WORKER_QUEUE_MAX` | worker | Capture and processing |
 
 ## 12. Performance budget
 

@@ -80,6 +80,20 @@ python ml/scripts/make_demo_photos.py   # writes data/demo/*.jpg (git-ignored)
 `DL3CAB1234` gives **Check** (registration expired). Create a guard user on the *Users* page to
 try the guard role.
 
+**7. Video or live camera (optional).** The worker reads a webcam, an RTSP camera or a video
+file, reads each vehicle once and posts it to the API. It uses `WORKER_TOKEN`, `API_URL` and
+`CAMERA_SOURCE` from `.env` (same `WORKER_TOKEN` as the API; use `127.0.0.1`, not `localhost`,
+in `API_URL`):
+
+```powershell
+gate-worker --source 0                               # webcam 0
+gate-worker --source data/videos/gate.mp4            # a video file, played in real time
+gate-worker --source data/videos/gate.mp4 --no-realtime   # every frame, as fast as possible
+```
+
+New entries appear on open guard screens at once (Server-Sent Events). The camera shows as
+offline when the worker stops sending heartbeats for 15 s.
+
 ## Development
 
 Run the API outside Docker (reload on code change) after `docker compose up -d db`:

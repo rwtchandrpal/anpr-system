@@ -1,6 +1,8 @@
-"""Single-photo recognition pipeline (PRD R-1, architecture §4.1).
+"""Recognition pipeline (architecture §4.1).
 
-detect → crop → OCR (batched) → normalise → validate → pick the best plate.
+Photo (PRD R-1): detect → crop → OCR (batched) → normalise → correct → pick the best plate.
+Video (PRD R-8): ``read_track`` takes the best crops of one tracked vehicle → OCR (batched)
+→ vote per character → correct.
 The detector and recogniser are pluggable (``anpr_core.detect``, ``anpr_core.ocr``).
 """
 
@@ -13,6 +15,7 @@ from anpr_core.detect import Detector
 from anpr_core.grammar import correct, corrected_confidence, normalize_with_confidences
 from anpr_core.ocr import Recognizer
 from anpr_core.types import PlateBox, PlateRead, TextRead
+from anpr_core.vote import vote
 
 MAX_PLATES = 3
 """Read at most this many detected plates per photo (best detector scores first)."""
@@ -65,6 +68,42 @@ class Pipeline:
         latency["grammar"] = _ms(t)
         best.latency_ms = latency
         return best
+
+    def read_track(
+        self, crops: list[np.ndarray], boxes: list[PlateBox] | None = None
+    ) -> PlateRead | None:
+        """Read one vehicle from several crops (best first). Returns None if no crop gives
+        any text. ``frames_used`` is the number of reads that voted."""
+        crops = [c for c in crops if c.size]
+        if not crops:
+            return None
+        latency: dict[str, float] = {}
+        t = time.perf_counter()
+        texts = self.recognizer.recognize(crops)
+        latency["ocr"] = _ms(t)
+
+        t = time.perf_counter()
+        voted = vote(texts)
+        if voted is None:
+            return None
+        fix = correct(voted.text, voted.char_confidences)
+        latency["grammar"] = _ms(t)
+        raw = " | ".join(r.text for r in texts)  # every read kept, never overwritten
+        return PlateRead(
+            raw_text=raw[:200],
+            normalized=voted.text,
+            corrected=fix.plate if fix.changed else None,
+            corrections=list(fix.corrections),
+            plate_format=fix.plate_format,
+            format_valid=fix.format_valid,
+            confidence=corrected_confidence(voted.confidence, fix),
+            char_confidences=voted.char_confidences,
+            box=boxes[0] if boxes else PlateBox((0, 0, 0, 0), 0.0),
+            crop=crops[0],
+            frames_used=voted.reads_used,
+            model_version=self.model_version,
+            latency_ms=latency,
+        )
 
     def _build(self, box: PlateBox, crop: np.ndarray, text: TextRead) -> PlateRead:
         normalized, confs = normalize_with_confidences(text.text, text.char_confidences)
