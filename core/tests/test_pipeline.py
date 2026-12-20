@@ -1,0 +1,80 @@
+import numpy as np
+
+from anpr_core.pipeline import Pipeline, crop_box
+from anpr_core.types import PlateBox, TextRead
+
+
+class Detector:
+    version = "det-fake"
+
+    def __init__(self, boxes):
+        self.boxes = boxes
+
+    def detect(self, image):
+        return self.boxes
+
+
+class Recognizer:
+    version = "ocr-fake"
+
+    def __init__(self, texts):
+        self.texts = texts
+        self.batches = []
+
+    def recognize(self, crops):
+        self.batches.append(len(crops))
+        return [TextRead(t, c, [c] * len(t)) for t, c in self.texts[: len(crops)]]
+
+
+IMAGE = np.zeros((100, 200, 3), dtype=np.uint8)
+
+
+def test_no_plate_returns_none():
+    assert Pipeline(Detector([]), Recognizer([])).read_plate(IMAGE) is None
+
+
+def test_reads_and_validates_one_plate():
+    pipeline = Pipeline(
+        Detector([PlateBox((10, 10, 110, 40), 0.9)]), Recognizer([("MH 12 AB 1234", 0.93)])
+    )
+    read = pipeline.read_plate(IMAGE)
+    assert read is not None
+    assert read.raw_text == "MH 12 AB 1234"
+    assert read.normalized == "MH12AB1234" and read.plate == "MH12AB1234"
+    assert read.format_valid and read.plate_format == "standard"
+    assert read.confidence == 0.93
+    assert read.model_version == "det-fake+ocr-fake"
+    assert read.frames_used == 1
+    assert set(read.latency_ms) == {"detect", "ocr", "grammar"}
+    assert read.crop.shape[0] > 0
+
+
+def test_prefers_valid_plate_then_confidence():
+    boxes = [
+        PlateBox((0, 0, 50, 20), 0.95),
+        PlateBox((60, 0, 120, 20), 0.6),
+        PlateBox((0, 50, 50, 70), 0.5),
+    ]
+    texts = [("NOTAPLATE", 0.99), ("KA01MJ2022", 0.7), ("MH12AB1234", 0.95)]
+    recognizer = Recognizer(texts)
+    read = Pipeline(Detector(boxes), recognizer).read_plate(IMAGE)
+    assert read.normalized == "MH12AB1234"  # 0.95*0.5 > 0.7*0.6, both valid
+    assert recognizer.batches == [3]  # one batched OCR call
+
+
+def test_ignores_empty_boxes_and_limits_count():
+    boxes = [PlateBox((5, 5, 5, 20), 0.99)] + [PlateBox((0, 0, 40, 20), 0.5)] * 5
+    recognizer = Recognizer([("MH12AB1234", 0.9)] * 5)
+    Pipeline(Detector(boxes), recognizer).read_plate(IMAGE)
+    assert recognizer.batches == [3]
+
+
+def test_unreadable_text_still_returns_read():
+    read = Pipeline(Detector([PlateBox((0, 0, 40, 20), 0.9)]), Recognizer([("", 0.1)]))
+    result = read.read_plate(IMAGE)
+    assert result.normalized == "" and not result.format_valid
+
+
+def test_crop_is_padded_and_clipped():
+    crop = crop_box(IMAGE, PlateBox((0, 0, 100, 50), 1.0), pad=0.1)
+    assert crop.shape[:2] == (55, 110)
