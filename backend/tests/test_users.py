@@ -38,9 +38,7 @@ def test_create_validates_input(admin_client: TestClient):
         assert admin_client.post("/api/users", json=body).status_code == 422, body
 
 
-def test_deactivated_user_session_stops_working(
-    admin_client: TestClient, make_user
-):
+def test_deactivated_user_session_stops_working(admin_client: TestClient, make_user):
     from fastapi.testclient import TestClient as TC
 
     from gate_api.main import app

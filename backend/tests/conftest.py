@@ -17,7 +17,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from helpers import PASSWORD, login
+from helpers import PASSWORD, FakeReader, login, plate_read
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
@@ -69,17 +69,26 @@ def db(db_engine: Engine) -> Iterator[Session]:
 
 
 @pytest.fixture
-def client(db: Session) -> Iterator[TestClient]:
+def client(db: Session, reader: FakeReader) -> Iterator[TestClient]:
     """API client whose requests use the test session. HTTPS so the Secure cookie is sent."""
     from gate_api.db import get_db
     from gate_api.main import app
+    from gate_api.services.recognition import Engine
 
     app.dependency_overrides[get_db] = lambda: db
+    app.state.engine = Engine(reader)
     try:
         with TestClient(app, base_url="https://testserver") as test_client:
             yield test_client
     finally:
         app.dependency_overrides.pop(get_db, None)
+        app.state.engine = None
+
+
+@pytest.fixture
+def reader() -> FakeReader:
+    """The fake recogniser used by the ``client`` fixture; set ``reader.result`` in a test."""
+    return FakeReader(plate_read())
 
 
 @pytest.fixture
