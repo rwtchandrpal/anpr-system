@@ -20,7 +20,7 @@ This document describes **how** the system is built: components, data flow, data
 | D4 | **The backend makes the Allow/Check decision**, not the worker or the UI | One place for the rule; corrections by the guard re-run the same rule |
 | D5 | **Allow only on an exact, confident, valid match** with an active registered vehicle. Everything else is Check | A wrong Allow is the worst error (PRD §6.4). Fuzzy matches can suggest, never allow |
 | D6 | **Fail to Check**: any failure (model, camera, DB) results in Check or a visible offline state, never Allow | PRD §7 safety requirement |
-| D7 | **Pluggable detector and OCR behind interfaces**; the OCR model is chosen after the Phase 1 baseline | Lets us compare fast-plate-ocr, PaddleOCR rec, EasyOCR and Tesseract on equal terms |
+| D7 | **Pluggable detector and OCR behind interfaces**; the MVP uses pretrained models, and the OCR model is chosen after the baseline + fine-tuning comparison | Lets us compare fast-plate-ocr, PaddleOCR rec, EasyOCR and Tesseract on equal terms |
 | D8 | **ONNX Runtime (OpenVINO on Intel) for inference**; PyTorch only for training | Real-time on a CPU laptop |
 | D9 | **Server-Sent Events** for live guard updates; **HttpOnly session cookie** for login | Updates are one-way (server → screen); SSE reconnects by itself and works with cookies |
 | D10 | **PostgreSQL** with `pg_trgm` | Relational data, constraints for one-entry-per-passage, fuzzy plate search |
@@ -65,13 +65,13 @@ flowchart LR
 
 | Component | Repo path | Responsibility | Phase |
 |---|---|---|---|
-| `anpr_core` | `core/` | Detection, rectification, OCR, Indian grammar, voting, model loading. No web or DB code | 1 |
+| `anpr_core` | `core/` | Detection, rectification, OCR, Indian grammar, voting, model loading. No web or DB code | 1 (pretrained in MVP, fine-tuned by week 8), 2 (voting) |
 | `gate_api` | `backend/` | Auth, roles, registry, entries, decision logic, search, reports, SSE, audit log, image serving, retention job | 1 (basic), 2 (full) |
 | `gate_worker` | `worker/` | Camera/video capture, tracking, best-crop selection, one read per vehicle, posting to the API, heartbeat | 2 |
 | Frontend | `frontend/` | Guard view and admin view in one React app, role-based routes | 1 (basic), 2 (full) |
 | PostgreSQL | Docker | System of record | 1 |
 | Caddy | Docker | HTTPS on the LAN (`tls internal`), serves the built frontend, proxies `/api` | 2 |
-| Training / eval | `ml/`, `eval/` | Fine-tuning notebooks, dataset scripts, ONNX export, evaluation harness | 1–2 |
+| Training / eval | `ml/`, `eval/` | Fine-tuning notebooks, dataset scripts, ONNX export, evaluation harness | 1 (weeks 5–8), 2 |
 
 ## 4. Recognition pipeline (`anpr_core`)
 
@@ -142,7 +142,7 @@ Planned recogniser implementations (`anpr_core.ocr`):
 | `paddle_rec` | PaddleOCR recognition-only, fine-tuned (candidate) |
 | `easyocr`, `tesseract` | Zero-shot baselines for the evaluation only |
 
-The winner of the Phase 1 baseline + fine-tuning comparison (week 6–7) becomes the default. Two-row plates are handled by training the recogniser on whole two-row crops; a layout classifier + row split is the fallback if that slice stays poor.
+The MVP runs on a **pretrained** plate OCR model (e.g. the fast-plate-ocr global model) behind this interface. The winner of the baseline + fine-tuning comparison (weeks 5–7) becomes the default. Two-row plates are handled by training the recogniser on whole two-row crops; a layout classifier + row split is the fallback if that slice stays poor.
 
 ### 4.3 Indian grammar (`anpr_core.grammar`)
 
@@ -630,19 +630,22 @@ CI (GitHub Actions) runs lint, unit/API tests, `pip-audit`, frontend build and `
 
 ## 16. Build order
 
+Phases follow PRD §10. Task-level detail (owners, dependencies, done-when checks) is in the [implementation plan](implementation-plan.md); its phase names are shown in brackets.
+
 | Phase | Weeks | Architecture pieces |
 |---|---|---|
-| 1 | 1–4 | Repo, Compose, Alembic + core tables (`users`, `sessions`, `registered_vehicles`, `entries`, `visit_purposes`, `audit_log`, `settings`); auth; vehicle CRUD + import; `anpr_core` interfaces and baselines |
-| 1 | 5–8 | Fine-tuned detector + OCR in ONNX; grammar; `/recognitions`; decision service; guard screen in photo mode with visitor form and correction |
-| 2 | 9–12 | `gate_worker` (latest-frame reader, tracking, best crops, voting, posting, heartbeat); `/worker/*`; SSE; duplicate window; camera status; Caddy HTTPS |
-| 2 | 13–14 | Search (exact/partial/fuzzy), entry detail, reports, CSV export, settings, audit viewer, retention job; OpenVINO/INT8 tuning. **Feature freeze** |
-| 2 | 15–17 | Pilot hardening (kiosk mode, auto-start, backups), evaluation runs, docs |
+| 1 *(MVP)* | 1–2 | Alembic + core tables (`users`, `sessions`, `registered_vehicles`, `entries`, `visit_purposes`, `audit_log`, `settings`); auth and users; `anpr_core` types and interfaces; adapters for a **pretrained** detector and OCR; model manifest and loader; grammar v1 (normalise + validate) |
+| 1 *(MVP)* | 3–4 | `read_plate`; decision service; image store; `/recognitions`; entries API (list, correct plate, resolve); vehicle CRUD + import; guard screen in photo mode with correction and visitor form; admin vehicles, users and entries list. **MVP milestone** |
+| 1 *(Accuracy)* | 5–8 | Evaluation harness in `eval/`; fine-tuned detector + OCR exported to ONNX and registered in the manifest; grammar v2 (position-aware correction); rectification if it helps; calibrated confidence threshold; app switched to fine-tuned `model_version` |
+| 2 *(Video and live camera)* | 9–12 | `gate_worker` (latest-frame reader, tracking, best crops, voting, posting, heartbeat); `/worker/*`; `cameras` table; SSE; duplicate window; camera status; unresolved job; manual entry; Caddy HTTPS |
+| 2 *(Admin and reports)* | 13–14 | `pg_trgm` search (exact/partial/fuzzy), near-match suggestions, entry detail, reports, CSV export, settings, purposes admin, audit viewer, retention job; OpenVINO/INT8 tuning. **Feature freeze** |
+| 2 *(Pilot and hardening)* | 15–17 | Kiosk mode, auto-start, backups, security checklist, pilot, evaluation runs, docs |
 
 ## 17. Open decisions
 
 | # | Question | Default until decided |
 |---|---|---|
-| O1 | OCR model: fast-plate-ocr vs PaddleOCR rec | Decide after the Phase 1 baseline (week 6–7) |
+| O1 | OCR model: fast-plate-ocr vs PaddleOCR rec | Pretrained model in the MVP; decide after the baseline + fine-tuning comparison (weeks 5–7) |
 | O2 | Detector predicts 4 corners (keypoints) for rectification, or plain boxes | Plain boxes first; add keypoints if skewed plates hurt accuracy |
 | O3 | Expired registration (`valid_until` passed): Check or Allow with warning | Check (`EXPIRED`) |
 | O4 | Image retention period | 30 days |

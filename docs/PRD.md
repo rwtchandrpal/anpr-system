@@ -258,16 +258,22 @@ Summary only; full schema, API and deployment design are in [architecture.md](ar
 
 ### Phase 1: single-photo system (months 1–2, weeks 1–8)
 
-**Exit criterion:** upload a photo of a car at the gate → plate is read → screen shows Allow or Check against the registered list → entry is saved. Baseline vs fine-tuned accuracy table exists.
+Phase 1 has two steps: first an **MVP** that runs the whole flow on **pretrained** models, then **fine-tuning** on Indian plates with the before/after evaluation. Tasks are listed in the [implementation plan](implementation-plan.md) (its *MVP* and *Accuracy* phases).
+
+**MVP milestone (end of week 4):** upload a photo of a car at the gate → plate is read by pretrained models → screen shows Allow or Check against the registered list → guard can fix the plate or add a visitor's purpose → entry is saved. Admin manages registered vehicles and users.
+
+**Exit criterion (end of week 8):** the same flow runs on fine-tuned Indian-plate models, and the baseline vs fine-tuned accuracy table on the locked test set exists.
 
 | Weeks | Work |
 |---|---|
-| 1–2 | Repo, Docker skeleton, CI; college permission request; labelling guidelines; collect public datasets; start photographing vehicles at the gate |
-| 3–4 | Label data; plate-disjoint splits; zero-shot baselines for detection and OCR; database schema; login and registered-vehicle CRUD + CSV import |
-| 5–6 | Fine-tune detector and OCR; Indian grammar validation and correction; single-photo API; guard screen (photo mode) with visitor form |
-| 7–8 | Before/after accuracy report on the locked test set; end-to-end single-photo demo; bug fixing; **Phase 1 review** |
+| 1–2 | Pipeline interfaces; pretrained detector and OCR adapters; plate format check; database schema, login, users. In parallel: college permission request, labelling guidelines, labelling tool, public datasets, start photographing vehicles at the gate |
+| 3–4 | Single-photo pipeline and API; Allow/Check decision; entries API; guard screen (photo mode) with plate correction and visitor form; registered-vehicle CRUD + CSV import; **MVP demo**. Labelling starts |
+| 5–6 | Finish labelling; plate-disjoint splits and locked test set; evaluation scripts; zero-shot baselines for detection and OCR; fine-tune detector and OCR candidates; look-alike character correction |
+| 7–8 | Choose the OCR model; set the confidence threshold; rectification if it helps; switch the app to fine-tuned models; before/after accuracy report; bug fixing; **Phase 1 review** |
 
 ### Phase 2: video, live camera and full workflow (months 3–4, weeks 9–17)
+
+Covers the implementation plan's *Video and live camera*, *Admin and reports* and *Pilot and hardening* phases.
 
 **Exit criterion:** live camera at the gate drives the guard screen in real time; admin can search entries and see reports; pilot with guards done; full evaluation written up.
 
@@ -322,7 +328,7 @@ Targets below are **proposals**; we confirm them after the Phase 1 baseline.
 | CPU too slow for live video | Medium | Medium | ONNX/OpenVINO, region of interest, process every few frames, OCR only on best crops; fall back to recorded video for the demo |
 | Two-row plates read poorly | Medium | Medium | Oversample in training; report as a separate slice |
 | Inflated accuracy from data leakage | High if ignored | High | Plate-disjoint splits; locked test set from separate days |
-| 4-month timeline slips | Medium | High | Phase 1 is a complete deliverable on its own; feature freeze at week 14; stretch goals are optional |
+| 4-month timeline slips | Medium | High | The week-4 MVP and Phase 1 are each complete deliverables on their own; feature freeze at week 14; stretch goals are optional |
 | Personal data leak | Low | High | Roles, audit log, retention, no public image folder |
 
 ## 15. Open questions
