@@ -1,0 +1,66 @@
+{
+  "MH12AB1234": {
+    "raw": "MH12AB1234",
+    "normalized": "MH12AB1234",
+    "corrected": null,
+    "format": "standard",
+    "valid": true,
+    "confidence": 0.998,
+    "det_score": 0.793,
+    "char_conf": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "latency_ms": {
+      "detect": 83.5,
+      "ocr": 12.0,
+      "grammar": 19.2
+    },
+    "scene_shape": [
+      480,
+      640,
+      3
+    ],
+    "model_version": "det-oim-yolov9t384-v1+ocr-fpo-cctxs-v2"
+  },
+  "22BH1234AA": {
+    "raw": "22BH1234AA",
+    "normalized": "22BH1234AA",
+    "corrected": null,
+    "format": "bh",
+    "valid": true,
+    "confidence": 0.999,
+    "det_score": 0.794,
+    "char_conf": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "latency_ms": {
+      "detect": 35.5,
+      "ocr": 4.2,
+      "grammar": 0.1
+    },
+    "scene_shape": [
+      480,
+      640,
+      3
+    ],
+    "model_version": "det-oim-yolov9t384-v1+ocr-fpo-cctxs-v2"
+  }
+}

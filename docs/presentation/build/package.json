@@ -1,0 +1,8 @@
+{
+  "name": "presentation-build",
+  "private": true,
+  "description": "Builds docs/presentation/Project_Presentation.pptx",
+  "devDependencies": {
+    "pptxgenjs": "^4.0.1"
+  }
+}
