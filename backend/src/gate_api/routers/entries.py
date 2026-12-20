@@ -3,17 +3,22 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from gate_api import security
 from gate_api.models import Entry, RegisteredVehicle, User
 from gate_api.routers.errors import field_error
-from gate_api.schemas.common import Page
-from gate_api.schemas.entries import EntryOut, PlateCorrection, Resolution, VehicleSummary
+from gate_api.schemas.entries import (
+    EntryOut,
+    EntryPage,
+    PlateCorrection,
+    Resolution,
+    VehicleSummary,
+)
 from gate_api.schemas.worker import ManualEntry
 from gate_api.security import DB, CurrentUser
-from gate_api.services import audit, images
+from gate_api.services import audit, images, search
 from gate_api.services import entries as entry_service
 from gate_api.services.events import bus
 from gate_api.timeutil import local_day_bounds, local_today, now_utc
@@ -47,16 +52,20 @@ def get_visible_entry(db: Session, entry_id: int, user: User) -> Entry:
 
 @router.get("")
 def list_entries(
+    request: Request,
     db: DB,
     user: CurrentUser,
+    q: Annotated[str | None, Query(max_length=40)] = None,
     date_from: Annotated[date | None, Query(alias="from")] = None,
     date_to: Annotated[date | None, Query(alias="to")] = None,
+    entry_type: Literal["registered", "visitor", "unknown"] | None = None,
     decision: Literal["allow", "check"] | None = None,
     outcome: str | None = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
-) -> Page[EntryOut]:
-    """Latest first. Guards always get today only; admins may filter by date range."""
+) -> EntryPage:
+    """Latest first. Guards always get today only; admins may filter by date range.
+    ``q`` searches plates: exact, then partial (3+ characters), then fuzzy (PRD A-4)."""
     query = select(Entry)
     if user.role != "admin":
         date_from = date_to = local_today()
@@ -64,15 +73,26 @@ def list_entries(
         query = query.where(Entry.captured_at >= local_day_bounds(date_from)[0])
     if date_to:
         query = query.where(Entry.captured_at < local_day_bounds(date_to)[1])
+    if entry_type:
+        query = query.where(Entry.entry_type == entry_type)
     if decision:
         query = query.where(Entry.decision == decision)
     if outcome:
         query = query.where(Entry.outcome == outcome)
-    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
-    rows = db.scalars(
-        query.order_by(Entry.captured_at.desc(), Entry.id.desc()).limit(limit).offset(offset)
-    ).all()
-    return Page(items=[entry_out(db, e) for e in rows], total=total)
+    found = search.search_entries(db, query, q, limit=limit, offset=offset)
+    if q and q.strip():
+        audit.record(
+            db,
+            "entry.search",
+            user_id=user.id,
+            entity="entry",
+            after={"q": q, "match": found.match, "results": found.total},
+            ip=security.client_ip(request),
+        )
+        db.commit()
+    return EntryPage(
+        items=[entry_out(db, e) for e in found.entries], total=found.total, match=found.match
+    )
 
 
 @router.get("/{entry_id}")

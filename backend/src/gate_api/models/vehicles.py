@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import BigInteger, CheckConstraint, Date, DateTime, ForeignKey, Text, func
+from sqlalchemy import BigInteger, CheckConstraint, Date, DateTime, ForeignKey, Index, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gate_api.models.base import Base, created_at_column
@@ -15,6 +15,12 @@ class RegisteredVehicle(Base):
         CheckConstraint("plate ~ '^[A-Z0-9]{4,11}$'", name="plate_format"),
         CheckConstraint("category IN ('staff', 'student', 'other')", name="category"),
         CheckConstraint("status IN ('active', 'inactive', 'blocked')", name="status"),
+        Index(
+            "ix_registered_vehicles_plate_trgm",
+            "plate",
+            postgresql_using="gin",
+            postgresql_ops={"plate": "gin_trgm_ops"},
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)

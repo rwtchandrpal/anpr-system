@@ -3,6 +3,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from gate_api.schemas.common import Page
+
 
 class VehicleSummary(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -63,3 +65,8 @@ class PurposeOut(BaseModel):
     id: int
     label: str
     sort_order: int
+
+
+class EntryPage(Page[EntryOut]):
+    match: str = "all"
+    """How ``q`` matched: all (no query), exact, partial, fuzzy or none."""

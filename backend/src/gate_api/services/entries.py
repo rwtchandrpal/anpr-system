@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from anpr_core.grammar import normalize, validate
 from anpr_core.types import PlateBox, PlateRead
 from gate_api.models import Entry, VisitPurpose
-from gate_api.services import audit, decision, images
+from gate_api.services import audit, decision, images, search
 from gate_api.services.registry import DbRegistry
 from gate_api.services.settings import confidence_threshold
 
@@ -35,6 +35,21 @@ def _apply(entry: Entry, result: decision.Decision) -> None:
     entry.decision_reason = result.reason
     entry.entry_type = result.entry_type
     entry.vehicle_id = result.vehicle_id
+
+
+def _suggest(db: Session, entry: Entry, plate: str | None) -> None:
+    """Near-match "Did you mean …?" for a Check with no registered vehicle (architecture §6).
+    Only a hint for the guard: it never changes the decision, and an error only skips it."""
+    entry.suggested_vehicle_id = None
+    if entry.decision != "check" or entry.vehicle_id is not None or not plate:
+        return
+    try:
+        with db.begin_nested():
+            vehicle = search.suggest_vehicle(db, plate)
+    except Exception:
+        log.exception("Near-match suggestion failed; entry kept without one")
+        return
+    entry.suggested_vehicle_id = vehicle.id if vehicle else None
 
 
 def create_from_read(
@@ -91,6 +106,7 @@ def create_from_read(
         result = decision.system_error()
     _apply(entry, result)
     entry.outcome = result.outcome
+    _suggest(db, entry, read.plate if read else None)
     db.add(entry)
     db.flush()
     return entry
@@ -147,6 +163,7 @@ def correct_plate(
     _apply(entry, result)
     if entry.outcome in ("pending", "auto_allowed"):
         entry.outcome = result.outcome
+    _suggest(db, entry, plate)
     db.flush()
     db.refresh(entry)  # reload the generated plate column
     audit.record(
@@ -310,6 +327,7 @@ def create_manual(
     )
     _apply(entry, result)
     entry.outcome = result.outcome
+    _suggest(db, entry, plate)
     db.add(entry)
     db.flush()
     db.refresh(entry)

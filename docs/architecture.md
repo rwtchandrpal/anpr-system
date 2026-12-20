@@ -453,7 +453,11 @@ Queries are normalised exactly like OCR output, then:
 - **partial** (≥ 3 characters): `plate ILIKE '%' || :q || '%'` (uses the trigram index)
 - **fuzzy**: `plate % :q ORDER BY similarity(plate, :q) DESC`, then re-ranked in Python with an OCR-aware edit distance (look-alike pairs cost less)
 
-Filters: date range, entry type, decision, outcome. Pagination by `(captured_at, id)` keyset.
+The first kind that finds anything is used, and the response says which (`match`: `exact`, `partial`, `fuzzy`, `none`, or `all` with no query). Look-alike swaps (O/0, B/8, …) cost 0.5 in the re-ranking distance, so `MH12A81234` finds `MH12AB1234` first. Searches with a query are audited (`entry.search`).
+
+Filters: date range, entry type, decision, outcome. Pagination is `limit`/`offset` with a `total` (the admin table shows page numbers; fine at pilot volume), newest first; fuzzy results are capped at 50.
+
+**Near-match suggestion** (`services/search.suggest_vehicle`): for a Check with no linked vehicle, trigram candidates from `registered_vehicles` are re-ranked by the same distance; the single closest one within distance 1 becomes `suggested_vehicle_id`. Two equally close vehicles give no suggestion. It runs in a savepoint after the decision, so it can neither change the decision nor break the entry.
 
 ## 8. API
 

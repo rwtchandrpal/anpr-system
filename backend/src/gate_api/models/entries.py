@@ -49,6 +49,12 @@ class Entry(Base):
         ),
         CheckConstraint("plate_format IN ('standard', 'bh', 'unknown')", name="plate_format"),
         Index("ix_entries_captured_at", text("captured_at DESC")),
+        Index(
+            "ix_entries_plate_trgm",
+            "plate",
+            postgresql_using="gin",
+            postgresql_ops={"plate": "gin_trgm_ops"},
+        ),
         Index("ix_entries_plate_captured_at", "plate", text("captured_at DESC")),
         Index(
             "ix_entries_pending",
