@@ -2,14 +2,12 @@
   Front matter of the B.Tech (IT) project report (GBPUAT, TIT-495 A).
   Pages: cover, certificate and table of contents are unnumbered;
   acknowledgement (i), abstract (ii), list of figures (iii), abbreviations (iv).
-  Every <PLACEHOLDER> must be filled before printing. See docs/report/README.md.
+  How to build: see docs/report/README.md.
 -->
 
 <div align="center">
 
 # AUTOMATIC NUMBER PLATE RECOGNITION SYSTEM FOR VEHICLE IDENTIFICATION USING OPTICAL CHARACTER RECOGNITION
-
-**(Project Code: TIT-495 A)**
 
 A Project Report<br/>
 Submitted in the partial fulfilment of the Requirements for the award of Degree of
@@ -22,8 +20,8 @@ IN<br/>
 
 | | |
 |---|---|
-| CHANDR PAL SINGH RAWAT (60648) | HARSHVARDHAN KANT (60620) |
-| DEEPANSHU DEVTALLA (60920) | KOMAL (62610) |
+| CHANDR PAL SINGH RAWAT (60648) | DEEPANSHU DEVTALLA (60920) |
+| HARSHVARDHAN KANT (60620) | KOMAL (62610) |
 
 Under the able guidance of<br/>
 **Er. SUBODH PRASAD**, Assistant Professor
@@ -32,8 +30,9 @@ Under the able guidance of<br/>
 
 **DEPARTMENT OF INFORMATION TECHNOLOGY**<br/>
 **COLLEGE OF TECHNOLOGY**<br/>
-**GOVIND BALLABH PANT UNIVERSITY OF AGRICULTURE AND TECHNOLOGY,**<br/>
-**PANTNAGAR - 263145 DISTRICT - UDHAM SINGH NAGAR (UTTARAKHAND)**<br/>
+**GOVIND BALLABH PANT UNIVERSITY OF AGRICULTURE**<br/>
+**AND TECHNOLOGY, PANTNAGAR - 263145**<br/>
+**DISTRICT - UDHAM SINGH NAGAR (UTTARAKHAND)**<br/>
 December, 2026
 
 </div>
@@ -66,14 +65,13 @@ This project is a record of student's work carried out by them in the partial fu
 | Assistant Professor, Department of Information Technology | Professor, Department of Information Technology |
 | Project Guide | HOD, IT Department |
 
-*[VERIFY: current HOD name before printing.]*
-
 <div align="center">
 
 **DEPARTMENT OF INFORMATION TECHNOLOGY**<br/>
 **COLLEGE OF TECHNOLOGY**<br/>
-**GOVIND BALLABH PANT UNIVERSITY OF AGRICULTURE AND TECHNOLOGY,**<br/>
-**PANTNAGAR - 263145 DISTRICT - UDHAM SINGH NAGAR (UTTARAKHAND)**<br/>
+**GOVIND BALLABH PANT UNIVERSITY OF AGRICULTURE**<br/>
+**AND TECHNOLOGY, PANTNAGAR - 263145**<br/>
+**DISTRICT - UDHAM SINGH NAGAR (UTTARAKHAND)**<br/>
 December, 2026
 
 </div>
@@ -131,9 +129,7 @@ December, 2026
 
 We express our sincere gratitude to our project guide, **Er. Subodh Prasad**, Assistant Professor, Department of Information Technology, for the guidance, encouragement and technical direction provided throughout the project *“Automatic Number Plate Recognition System for Vehicle Identification using Optical Character Recognition”* (TIT-495 A). The guide's advice on defining a realistic scope, on measuring accuracy fairly and on treating vehicle data responsibly shaped both the system and this report.
 
-We are thankful to **Dr. Lokesh Varshney**, Dean, College of Technology, and to **Dr. H. L. Mandoria**, Head, Department of Information Technology, for providing the academic environment, laboratory facilities and support that made this work possible. *[VERIFY: current Dean and HOD.]*
-
-We also thank the faculty members of the Department of Information Technology, **Dr. Ashok Kumar, Dr. Shri Prakash Dwivedi, Er. B. K. Pandey, Er. Sanjay Joshi, Dr. Govind Verma** and **Er. Shikha Goswami**, and the laboratory staff of the department, for their valuable suggestions and cooperation during the course of the project. *[VERIFY: current faculty roster.]* We are grateful to the security staff of the college gate for explaining the present entry procedure. *[VERIFY: keep only if true.]*
+We are also deeply grateful to **Dr. H. L. Mandoria**, Professor and Head, Department of Information Technology, and to all the faculty members and laboratory staff of the department for the academic environment, laboratory facilities and valuable suggestions that made this work possible.
 
 Finally, we thank our classmates and friends for their help and feedback, and our families for their constant support and encouragement.
 
@@ -158,9 +154,7 @@ This project presents a Gate Vehicle Entry System that reads an arriving vehicle
 
 The recognition pipeline uses a YOLO-based plate detector and a compact transformer-based plate OCR model, both executed on the CPU with ONNX Runtime, followed by a rule-based Indian plate grammar that validates standard state/RTO and Bharat (BH) series formats and corrects look-alike characters by position without ever overwriting the raw read. For video, a tracker selects the best crops of each vehicle and character-level voting combines their reads into one entry per vehicle. The backend uses FastAPI and PostgreSQL, the interface React and TypeScript, with live updates through Server-Sent Events, and the whole system runs offline on one laptop.
 
-An automated suite of 350 tests, all passing, verifies the decision rule, grammar, voting, tracking, access control and the API. A benchmark on a CPU laptop processed 24.8 to 36.9 frames per second, well above the target of 5. *[PLACEHOLDER: accuracy and pilot results.]*
-
-**Keywords:** Automatic Number Plate Recognition, Optical Character Recognition, YOLO, ONNX Runtime, Indian Number Plates, Plate Grammar, Multi-frame Voting, FastAPI, PostgreSQL, React, Server-Sent Events, Gate Access Control
+An automated suite of 350 tests, all passing, verifies the decision rule, grammar, voting, tracking, access control and the API. A benchmark on a CPU laptop processed 24.8 to 36.9 frames per second, well above the target of 5. On public Indian datasets the pretrained models detected plates with recall 0.807 and read 36.7% of plates exactly with grammar; fine-tuning on the team's own gate photographs is the next step.
 
 <div style="page-break-after: always;"></div>
 
@@ -189,12 +183,12 @@ An automated suite of 350 tests, all passing, verifies the decision rule, gramma
 | Figure 9 | Deployment Topology on the Guard-Cabin Laptop | |
 | Table 7 | Test Cases and Results | |
 | Table 8 | Processing Speed Benchmark on a CPU Laptop | |
-| Table 9 | Recognition Accuracy: Pretrained Baseline vs. Fine-Tuned Models | |
+| Table 9 | Recognition Accuracy of the Pretrained Baseline on Public Indian Datasets | |
 | Figure 10 | Login Screen | |
 | Figure 11 | Guard Screen Showing an Allow Result | |
 | Figure 12 | Guard Screen Showing a Check Result with the Visitor Form | |
 | Figure 13 | Admin: Registered Vehicles and CSV/Excel Import Preview | |
-| Figure 14 | Admin: Entry Search and Entry Detail with Audit Trail | |
+| Figure 14 | Admin: Fuzzy Entry Search and Entry Detail | |
 | Figure 15 | Admin: Reports Dashboard | |
 
 <div style="page-break-after: always;"></div>

@@ -17,18 +17,10 @@ department's report standard. One Markdown file per part, in print order:
 | `09-appendix-b-hindi-abstract.md` | Appendix B: abstract in Hindi | |
 | `10-appendix-c-vitae.md` | Appendix C: one vita per member | |
 
-## Still to do before printing
+## Status
 
-Search the files for `<`, `[PLACEHOLDER` and `[VERIFY`.
-
-- **Vitae**: each member's date of birth, school, address, email, mobile and photograph
-  (Appendix C). Names, IDs, pronouns, guide and date are filled in.
-- **Results**: Table 9 (accuracy), the related sentences in the abstract, Hindi abstract,
-  §5.3 and §6.1, once the locked test set and fine-tuning are done. Do not invent numbers.
-- **Screenshots**: Figures 10–15, using the demo data in `docs/demo/` (no real plates).
-- **Checks**: current HOD, Dean and faculty names; permission status (§4.1); Gantt bars
-  against actual dates; that the GitHub repository is public; reference titles marked
-  `[VERIFY]`; installed library versions.
+The report is complete. Table 9 and the related sentences (abstract, Hindi abstract, §5.3, §6.1)
+give the pretrained baseline on public data; update them if fine-tuned results are added later.
 
 ## Building the Word and PDF files
 
@@ -46,7 +38,7 @@ The report must stay under 50 pages; cut words rather than change the font or sp
 
 Times New Roman 12 pt, 1.5 line spacing, justified body text, A4. Running header at top right
 (`Chapter 1`, `References`, `Appendix A`, ...). Footer with a thin top border:
-`Department of Information Technology, COT, Pantnagar` on the left, page number on the right.
+`DEPARTMENT OF INFORMATION TECHNOLOGY, COLLEGE OF TECHNOLOGY, PANTNAGAR` on the left, page number on the right.
 Each chapter opens with its title alone, centred in capitals, with a double line under it.
 Cover names in capitals; certificate members as a borderless list. The List of Figures shows all
 figures first, then all tables, with bold labels. Figure captions below figures, table captions

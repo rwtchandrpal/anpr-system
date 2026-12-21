@@ -2,7 +2,7 @@
 // following the GBPUAT B.Tech (IT) report standard:
 //   - A4, Times New Roman 12 pt, 1.5 line spacing, justified body text;
 //   - running header at top right ("Chapter 1", "References", "Appendix A", ...), as in approved reports;
-//   - footer with a top border: "Department of Information Technology, COT, Pantnagar" left, page number right;
+//   - footer with a top border: "DEPARTMENT OF INFORMATION TECHNOLOGY, COLLEGE OF TECHNOLOGY, PANTNAGAR" left, page number right;
 //   - cover, certificate and contents unnumbered; front matter in i, ii, ...; chapters from 1;
 //   - contents and list of figures use PAGEREF fields (run update_fields.ps1 to fill them).
 // Fields not provided yet are left blank (underlined spaces, empty cells or empty boxes);
@@ -59,6 +59,7 @@ function parse(text) {
     }
     if ((m = t.match(/^!\[[^\]]*\]\(([^)]+)\)$/))) { flush(); blocks.push({ type: "image", src: m[1] }); continue; }
     if (t === "[UNIVERSITY LOGO HERE]") { flush(); blocks.push({ type: "image", src: "figures/logo.png", max: 125 }); continue; }
+    if ((m = t.match(/^\[PHOTO: (.+)\]$/))) { flush(); blocks.push({ type: "image", src: m[1], max: 170, after: 360 }); continue; }
     if (t === "[PASSPORT-SIZE PHOTOGRAPH]") { flush(); blocks.push({ type: "box", label: "Photograph", w: 1984, h: 2551 }); continue; }
     if ((m = t.match(/^\*\[PLACEHOLDER: Figure \d+ — (.*)\]\*$/))) {
       flush(); blocks.push({ type: "box", label: `Screenshot: ${m[1].replace(/\.$/, "")}`, w: CONTENT_W - 800, h: 3500 }); continue;
@@ -127,12 +128,12 @@ function pngSize(file) {
   return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
 }
 
-function imagePara(file, max) {
+function imagePara(file, max, after = 60, before = 120, capH) {
   const { w, h } = pngSize(file);
-  const maxW = max || 554, maxH = max || 860; // pixels at 96 dpi: text width by about 23 cm
+  const maxW = max || 554, maxH = capH || max || 860; // pixels at 96 dpi: text width by about 23 cm
   const k = Math.min(maxW / w, maxH / h);
   return P({
-    alignment: d.AlignmentType.CENTER, keepNext: true, spacing: { before: 120, after: 60, line: 240 },
+    alignment: d.AlignmentType.CENTER, keepNext: true, spacing: { before, after, line: 240 },
     children: [new d.ImageRun({ type: "png", data: fs.readFileSync(file), transformation: { width: Math.round(w * k), height: Math.round(h * k) } })],
   });
 }
@@ -182,6 +183,7 @@ function table(rows, opts = {}) {
   }
   const plainTable = rows[0].every((c) => c === ""); // layout table (cover, certificate)
   if (rows[0][0] === "Group Members" && rows[0].length === 2) return memberList(rows);
+  if (rows[0][0] === "Group Members" && rows[0][2] === "Signature") return signedList(rows);
   const keep = rows.length <= 20; // keep small tables on one page
   const body = plainTable ? rows.slice(1) : rows;
   const widths = columnWidths(body);
@@ -201,9 +203,28 @@ function table(rows, opts = {}) {
         children: [new d.Paragraph({
           keepNext: keep && i < body.length - 1,
           alignment: plainTable ? (opts.align === "center" ? d.AlignmentType.CENTER : d.AlignmentType.LEFT) : gantt && j > 0 ? d.AlignmentType.CENTER : d.AlignmentType.LEFT,
-          spacing: { line: plainTable ? 276 : 240, before: 0, after: 0 },
+          spacing: { line: plainTable ? 276 : 240, before: plainTable && /^_{5,}$/.test(c) ? 840 : 0, after: 0 }, // room to sign above a signature line
           children: runs(cellText(c), { size, bold: (!plainTable && i === 0) || undefined }),
         })],
+      })),
+    })),
+  });
+}
+
+function signedList(rows) { // acknowledgement: names, IDs and signature lines, no borders, room to sign
+  const widths = [Math.round(CONTENT_W * 0.42), Math.round(CONTENT_W * 0.2)];
+  widths.push(CONTENT_W - widths[0] - widths[1]);
+  return new d.Table({
+    width: { size: CONTENT_W, type: d.WidthType.DXA }, columnWidths: widths, alignment: d.AlignmentType.CENTER,
+    borders: { top: NOBORDER, bottom: NOBORDER, left: NOBORDER, right: NOBORDER, insideHorizontal: NOBORDER, insideVertical: NOBORDER },
+    rows: rows.map((r, i) => new d.TableRow({
+      cantSplit: true,
+      children: r.map((c, j) => new d.TableCell({
+        width: { size: widths[j], type: d.WidthType.DXA }, verticalAlign: d.VerticalAlign.BOTTOM,
+        borders: { top: NOBORDER, bottom: NOBORDER, left: NOBORDER, right: NOBORDER },
+        margins: { top: 0, bottom: 0, left: 80, right: 80 },
+        children: [new d.Paragraph({ keepNext: i < rows.length - 1, spacing: { line: 276, before: i === 0 ? 240 : 480, after: 0 },
+          children: [new d.TextRun({ text: i > 0 && j === 2 ? "____________________" : plain(c), bold: i === 0 || undefined })] })],
       })),
     })),
   });
@@ -220,7 +241,7 @@ function memberList(rows) { // certificate: plain list, no borders
         borders: { top: NOBORDER, bottom: NOBORDER, left: NOBORDER, right: NOBORDER },
         margins: { top: 20, bottom: 20, left: j === 0 ? 720 : 80, right: 80 },
         children: [new d.Paragraph({ spacing: { line: 276, before: 0, after: 0 },
-          children: [new d.TextRun({ text: plain(c), bold: true, underline: i === 0 ? {} : undefined })] })],
+          children: [new d.TextRun({ text: plain(c), bold: true })] })],
       })),
     })),
   });
@@ -322,7 +343,8 @@ function render(blocks, file) {
         }));
         break;
       }
-      case "image": out.push(imagePara(path.join(REPORT, b.src), b.max)); break;
+      case "image": // app screenshots (Figures 10-15) are kept short so the report stays under 50 pages
+        out.push(imagePara(path.join(REPORT, b.src), b.max, b.after, undefined, /fig10\.png$/.test(b.src) ? 200 : /fig1[1-5]\.png$/.test(b.src) ? 300 : undefined)); break;
       case "box":
         out.push(P({ spacing: { before: 60, after: 0 }, keepNext: true, children: [] }));
         out.push(box(b.label, b.w, b.h));
@@ -403,7 +425,7 @@ function footer() {
       border: { top: { style: d.BorderStyle.SINGLE, size: 6, color: "000000", space: 4 } },
       tabStops: [{ type: d.TabStopType.RIGHT, position: CONTENT_W }],
       spacing: { line: 240 },
-      children: [new d.TextRun({ text: "Department of Information Technology, COT, Pantnagar", size: 20 }), new d.TextRun({ children: ["\t", d.PageNumber.CURRENT], size: 20 })],
+      children: [new d.TextRun({ text: "DEPARTMENT OF INFORMATION TECHNOLOGY, COLLEGE OF TECHNOLOGY, PANTNAGAR", size: 18 }), new d.TextRun({ children: ["\t", d.PageNumber.CURRENT], size: 20 })],
     })],
   });
 }
@@ -414,6 +436,62 @@ function header(text) {
   });
 }
 
+// Cover page: its own airy layout (sections spread down the page, large logo) rather than
+// the tight 1.15 spacing the certificate uses.
+function coverPage(blocks) {
+  const C = d.AlignmentType.CENTER;
+  const line = (text, opts = {}) => P({
+    alignment: C,
+    spacing: { before: opts.before || 0, after: opts.after || 0, line: opts.line || 276 },
+    children: runs(text, { size: opts.size || 24, bold: opts.bold }),
+  });
+  const out = [];
+  for (const b of blocks) {
+    if (b.type === "h") { out.push(line(b.text, { bold: true, size: 30, line: 300, after: 360 })); continue; }
+    if (b.type === "image") {
+      out.push(imagePara(path.join(REPORT, b.src), 190, 420, 420));
+      continue;
+    }
+    if (b.type === "table") {
+      const rows = b.rows.slice(1);
+      const TW = CONTENT_W + 720; // a little wider than the text so the two name columns breathe
+      const widths = [Math.round(TW * 0.53), TW - Math.round(TW * 0.53)];
+      out.push(new d.Table({
+        width: { size: TW, type: d.WidthType.DXA }, columnWidths: widths, alignment: C,
+        borders: { top: NOBORDER, bottom: NOBORDER, left: NOBORDER, right: NOBORDER, insideHorizontal: NOBORDER, insideVertical: NOBORDER },
+        rows: rows.map((r) => new d.TableRow({
+          children: r.map((c, j) => new d.TableCell({
+            width: { size: widths[j], type: d.WidthType.DXA },
+            borders: { top: NOBORDER, bottom: NOBORDER, left: NOBORDER, right: NOBORDER },
+            margins: { top: 0, bottom: 0, left: 0, right: 0 },
+            children: [new d.Paragraph({ alignment: d.AlignmentType.LEFT,
+              spacing: { line: 276, before: 0, after: 160 }, children: runs(c, { size: 24 }) })],
+          })),
+        })),
+      }));
+      continue;
+    }
+    if (b.type !== "para") continue;
+    const parts = b.text.split(/<br\/?>/).map((s) => s.trim());
+    const t = b.text;
+    if (t.startsWith("**BACHELOR")) { // degree: one line each, spread out
+      parts.forEach((s, k) => out.push(line(s.replace(/\*\*/g, ""), { bold: true, size: 26, before: k === 0 ? 360 : 0, after: k === parts.length - 1 ? 360 : 200 })));
+    } else if (t.startsWith("**SUBMITTED")) {
+      out.push(line(t, { size: 26, after: 280 }));
+    } else if (t.startsWith("Under the able")) {
+      out.push(line(parts[0], { size: 22, before: 360, after: 60 }));
+      out.push(line(parts[1], { size: 26 }));
+    } else if (t.startsWith("**DEPARTMENT")) { // department block and date
+      parts.forEach((s, k) => out.push(line(s, { size: k === parts.length - 1 ? 24 : 26, line: 264, before: k === parts.length - 1 ? 60 : 0 })));
+    } else if (t.startsWith("A Project Report")) {
+      parts.forEach((s, k) => out.push(line(s, { size: k === 0 ? 24 : 23, line: 300 })));
+    } else {
+      out.push(line(t, { after: 360 }));
+    }
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- assemble sections
 
 const front = parsed[files[0]];
@@ -422,7 +500,7 @@ const pages = [[]];
 for (const b of front) (b.type === "pagebreak" ? pages.push([]) : pages[pages.length - 1].push(b));
 
 const sec1 = [];
-breakNext = false; sec1.push(...render(pages[0], "00"));
+breakNext = false; sec1.push(...coverPage(pages[0]));
 breakNext = true; sec1.push(...render(pages[1], "00"));
 breakNext = true; sec1.push(...contentsPage());
 

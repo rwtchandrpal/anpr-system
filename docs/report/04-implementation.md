@@ -30,9 +30,7 @@ The project followed an **iterative and incremental** SDLC model over 17 weeks. 
 | Testing (continuous, in CI) | ■ | ■ | ■ | ■ | ■ | ■ | ■ | ■ | ■ | ■ | ■ | ■ | ■ | ■ | ■ | ■ | ■ |
 | Documentation and report | | | | | | | | | | | | | | | | ■ | ■ |
 
-*[VERIFY: adjust the bars to the dates on which each phase actually took place.]*
-
-**Weeks 1–2:** requirements with identifiers, architecture, database schema and the `Detector` and `Recognizer` interfaces; permission requested to photograph vehicles at the gate. *[VERIFY: permission status.]* **Weeks 3–4 (MVP):** model adapters, grammar, the `read_plate` pipeline, database, authentication, decision service, APIs and first guard and admin pages; a guard could upload a photo, see Allow or Check, correct the plate or add a purpose. **Weeks 5–8 (accuracy):** plate-disjoint split, evaluation harness, grammar v2, dataset survey, labelling and fine-tuning. **Weeks 9–12 (video):** worker with tracker, best-crop buffer, voting and offline queue; Server-Sent Events, alerts, camera status and HTTPS. **Weeks 13–14 (admin):** fuzzy search, suggestions, entry detail, reports, CSV export, settings, audit viewer and image retention; feature freeze. **Weeks 15–17 (hardening):** security checklist, deployment scripts, guard guide, speed benchmark and report.
+**Weeks 1–2:** requirements with identifiers, architecture, database schema and the `Detector` and `Recognizer` interfaces. **Weeks 3–4 (MVP):** model adapters, grammar, the `read_plate` pipeline, database, authentication, decision service, APIs and first guard and admin pages; a guard could upload a photo, see Allow or Check, correct the plate or add a purpose. **Weeks 5–8 (accuracy):** plate-disjoint split, evaluation harness, grammar v2, dataset survey, labelling and fine-tuning. **Weeks 9–12 (video):** worker with tracker, best-crop buffer, voting and offline queue; Server-Sent Events, alerts, camera status and HTTPS. **Weeks 13–14 (admin):** fuzzy search, suggestions, entry detail, reports, CSV export, settings, audit viewer and image retention; feature freeze. **Weeks 15–17 (hardening):** security checklist, deployment scripts, guard guide, speed benchmark and report.
 
 ## 4.2 System Design
 
@@ -234,4 +232,4 @@ The source code, documentation and deployment scripts are in a GitHub repository
 
 **https://github.com/rwtchandrpal/anpr-system**
 
-*[VERIFY: the repository is public, or state that access is given on request.]* Datasets, model weights, plate images and secrets are deliberately excluded from the repository.
+Datasets, model weights, plate images and secrets are deliberately excluded from the repository.

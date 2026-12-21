@@ -2,7 +2,7 @@
 // docs/presentation/Presentation_Notes.md (slide titles, speaker notes, references).
 //
 // Facts come from the project report and repository; measured numbers are labelled as such,
-// and planned work (fine-tuning, accuracy evaluation, pilot) is labelled as planned.
+// baseline accuracy is measured on public Indian data; fine-tuning and the pilot are labelled as future work.
 // Pipeline pictures in ../assets come from make_visuals.py (real models on a synthetic image).
 //
 // Run:  node build_deck.js
@@ -652,24 +652,10 @@ addSection("Technology, architecture and implementation");
 
 // 27c UI
 {
-  const s = content("User Interface: Guard Screen and Admin Dashboard", "The guard screen is designed to be read from about one metre, and colour is never the only signal: every card has an icon and a word. Allow is a large green card with a tick; Check is amber with a warning sign, a two-tone alert sound and the visitor form. The mock-up on the left uses a made-up demo plate. The admin dashboard is a set of pages for entries, vehicles, reports, users, settings and the audit log; admin pages load on demand so the guard screen stays small and fast.");
-  // guard screen mock-up (made-up demo plate)
-  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: M, y: TOP + 0.1, w: 6.2, h: 5.15, rectRadius: 0.08, fill: { color: WHITE }, line: { color: "CBD5E1", width: 1.5 }, objectName: "guard screen mock-up" });
-  text(s, "Guard screen  /guard", { x: M + 0.25, y: TOP + 0.2, w: 4, h: 0.35, fontSize: 13, color: MUTED });
-  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: M + 0.25, y: TOP + 0.6, w: 5.7, h: 2.3, rectRadius: 0.08, fill: { color: "FEF5E0" }, line: { color: AMBER, width: 3 } });
-  s.addShape(pres.shapes.ISOSCELES_TRIANGLE, { x: M + 0.5, y: TOP + 0.85, w: 0.8, h: 0.7, fill: { color: AMBER }, line: { color: AMBER } });
-  text(s, "!", { x: M + 0.5, y: TOP + 0.95, w: 0.8, h: 0.6, fontSize: 24, bold: true, color: WHITE, align: "center", valign: "middle" });
-  text(s, "CHECK", { x: M + 1.5, y: TOP + 0.8, w: 3, h: 0.8, fontSize: 40, bold: true, color: AMBER, valign: "middle", fontFace: "Arial" });
-  s.addShape(pres.shapes.RECTANGLE, { x: M + 0.5, y: TOP + 1.75, w: 2.9, h: 0.65, fill: { color: WHITE }, line: { color: TEXT, width: 2 } });
-  text(s, "TN09BC4321", { x: M + 0.5, y: TOP + 1.75, w: 2.9, h: 0.65, fontSize: 24, bold: true, align: "center", valign: "middle", fontFace: "Arial" });
-  text(s, "Not registered (visitor)\n10:42", { x: M + 3.6, y: TOP + 1.7, w: 2.3, h: 0.8, fontSize: 14, color: TEXT });
-  text(s, "Purpose of visit", { x: M + 0.25, y: TOP + 3.1, w: 3, h: 0.35, fontSize: 13, color: MUTED });
-  ["Delivery", "Department visit", "Event"].forEach((t, i) => pill(s, M + 0.25 + i * 1.85, TOP + 3.5, 1.7, t, i === 0 ? BLUE : GREY));
-  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: M + 0.25, y: TOP + 4.2, w: 2.7, h: 0.7, rectRadius: 0.08, fill: { color: GREEN }, line: { color: GREEN } });
-  text(s, "✓  Allowed", { x: M + 0.25, y: TOP + 4.2, w: 2.7, h: 0.7, fontSize: 18, bold: true, color: WHITE, align: "center", valign: "middle" });
-  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: M + 3.25, y: TOP + 4.2, w: 2.7, h: 0.7, rectRadius: 0.08, fill: { color: WHITE }, line: { color: RED, width: 2 } });
-  text(s, "✕  Turned away", { x: M + 3.25, y: TOP + 4.2, w: 2.7, h: 0.7, fontSize: 18, bold: true, color: RED, align: "center", valign: "middle" });
-  text(s, "Mock-up with a made-up demo plate", { x: M, y: TOP + 5.3, w: 6.2, h: 0.3, fontSize: 11, italic: true, color: GREY, align: "center" });
+  const s = content("User Interface: Guard Screen and Admin Dashboard", "The guard screen is designed to be read from about one metre, and colour is never the only signal: every card has an icon and a word. Allow is a large green card with a tick; Check is amber with a warning sign, a two-tone alert sound and the visitor form. The screenshot on the left is the real guard screen with made-up demo data. The admin dashboard is a set of pages for entries, vehicles, reports, users, settings and the audit log; admin pages load on demand so the guard screen stays small and fast.");
+  // real guard screen, made-up demo data
+  const im = image(s, path.join(ASSET, "screen_check.png"), M, TOP + 0.1, 6.2, 5.1, { border: true, alt: "Guard screen showing a Check result with the visitor form" });
+  text(s, "Real guard screen, made-up demo data", { x: M, y: im.y + im.h + 0.05, w: 6.2, h: 0.3, fontSize: 11, italic: true, color: GREY, align: "center" });
   bullets(s, [
     [{ text: "Readable from about 1 m; ", bold: true }, { text: "colour plus icon plus word" }],
     [{ text: "Check: ", bold: true }, { text: "alert sound, visitor purpose, plate correction" }],
@@ -692,9 +678,9 @@ addSection("Technology, architecture and implementation");
 
 // 28 Methodology
 {
-  const s = content("Implementation Methodology", "Explain the six steps in the order data flows. Data collection with permission at the gate plus public datasets. Preprocessing: crop, pad, resize. Detection with YOLO. Recognition with the OCR model. Post-processing: normalising, grammar check, look-alike correction, voting and confidence gating. Finally database integration: the decision service saves an entry with every piece of evidence. We built it iteratively: first a working single-photo version, then video, then administration.");
+  const s = content("Implementation Methodology", "Explain the six steps in the order data flows. Data collection: our own gate images plus licensed public datasets. Preprocessing: crop, pad, resize. Detection with YOLO. Recognition with the OCR model. Post-processing: normalising, grammar check, look-alike correction, voting and confidence gating. Finally database integration: the decision service saves an entry with every piece of evidence. We built it iteratively: first a working single-photo version, then video, then administration.");
   const st = [
-    ["Data collection", "Gate images (with permission) + licensed public datasets; labels for box and text"],
+    ["Data collection", "Gate images + licensed public datasets; labels for box and text"],
     ["Preprocessing", "Scale to 384 px for detection; crop + 6% padding; resize to 64 × 128 for OCR"],
     ["Plate detection", "YOLOv9-tiny in ONNX; up to 3 plates per image"],
     ["Character recognition", "CCT-XS OCR reads crops in one batch; per-character confidence"],
@@ -713,8 +699,8 @@ addSection("Technology, architecture and implementation");
 
 // 29 Dataset
 {
-  const s = content("Dataset Strategy and Data Leakage", "Data decides accuracy, so we are careful with it. We use our own gate images, collected with the college's permission, and public datasets whose licences allow use. Images are labelled with the plate box and the exact text. The split is by plate: no vehicle appears in both training and test data. A locked test set of gate images from separate days is never used for training or tuning. We found that the public NPDS dataset contains augmented copies of the same photos in its train and test splits; research shows such near-duplicates inflate results.");
-  box(s, M, TOP + 0.3, 2.9, 1.1, "Gate images\n(with permission)", { size: 15, bold: true });
+  const s = content("Dataset Strategy and Data Leakage", "Data decides accuracy, so we are careful with it. We use our own gate images and public datasets whose licences allow use. Images are labelled with the plate box and the exact text. The split is by plate: no vehicle appears in both training and test data. A locked test set of gate images from separate days is never used for training or tuning. We found that the public NPDS dataset contains augmented copies of the same photos in its train and test splits; research shows such near-duplicates inflate results.");
+  box(s, M, TOP + 0.3, 2.9, 1.1, "Own gate\nimages", { size: 15, bold: true });
   box(s, M, TOP + 1.7, 2.9, 1.1, "Public datasets\n(licence checked) [19]", { size: 15, bold: true });
   arrow(s, M + 2.95, TOP + 0.85, 4.1, TOP + 1.55, NAVY); arrow(s, M + 2.95, TOP + 2.25, 4.1, TOP + 1.65, NAVY);
   box(s, 4.15, TOP + 1.0, 2.5, 1.2, "Label: box +\nexact text", { size: 15, bold: true });
@@ -732,13 +718,13 @@ addSection("Technology, architecture and implementation");
 
 // 30 Training plan
 {
-  const s = content("Model Training and Fine-Tuning Plan", "This slide is our plan, not a finished result. The working system currently uses pretrained models, which gives us a baseline. Next we fine-tune the detector with Ultralytics YOLO and the OCR model with fast-plate-ocr on free GPU notebooks, export both to ONNX and register them in the model manifest, so the application uses them without code changes. Finally we calibrate the confidence threshold on a coverage-versus-accuracy curve so that wrong Allows stay near zero.");
-  pill(s, M, TOP + 0.05, 2.6, "PLANNED / IN PROGRESS", AMBER);
-  const st = [["Pretrained baseline", "Current models measured on the locked test set"], ["Fine-tune detector", "Ultralytics YOLO on Kaggle / Colab GPUs"], ["Fine-tune OCR", "fast-plate-ocr on Indian plate crops"],
+  const s = content("Model Training and Fine-Tuning Plan", "This slide is our plan, not a finished result. The working system uses pretrained models, and their baseline accuracy on public Indian data is already measured. Next we fine-tune the detector with Ultralytics YOLO and the OCR model with fast-plate-ocr on free GPU notebooks, export both to ONNX and register them in the model manifest, so the application uses them without code changes. Finally we calibrate the confidence threshold on a coverage-versus-accuracy curve so that wrong Allows stay near zero.");
+  pill(s, M, TOP + 0.05, 3.6, "STEP 1 DONE · STEPS 2–5 FUTURE WORK", AMBER);
+  const st = [["Pretrained baseline", "Measured on public Indian data (done)"], ["Fine-tune detector", "Ultralytics YOLO on Kaggle / Colab GPUs"], ["Fine-tune OCR", "fast-plate-ocr on Indian plate crops"],
     ["Export to ONNX", "Add to the model manifest; no code change"], ["Calibrate threshold", "Coverage vs accuracy; keep wrong Allows near zero"]];
   st.forEach(([h, b], i) => {
     const x = M + i * 2.45;
-    card(s, x, TOP + 0.75, 2.25, 2.7, h, b, { num: i + 1, numColor: i === 0 ? NAVY : AMBER, size: 14, headSize: 15 });
+    card(s, x, TOP + 0.75, 2.25, 2.7, h, b, { num: i + 1, numColor: i === 0 ? GREEN : AMBER, size: 14, headSize: 15 });
     if (i < 4) arrow(s, x + 2.26, TOP + 2.1, x + 2.44, TOP + 2.1, NAVY);
   });
   bullets(s, [
@@ -780,18 +766,18 @@ addSection("Testing, planning and outcomes");
 
 // 33 Metrics
 {
-  const s = content("Evaluation Metrics", "These are the metrics we will report on the locked test set. Detection precision, recall and average precision at an IoU of 0.5. OCR exact match and character error rate on correct crops. End-to-end exact match with and without the grammar. And the most important safety metric: accepted and wrong, the share of reads the system would accept that are actually wrong. Be clear that accuracy results are not yet available; they come after the test set is built and the models are fine-tuned.");
+  const s = content("Evaluation Metrics and Baseline Results", "These are measured results of the pretrained models, before any fine-tuning, on the validation part of two public Indian datasets split by plate. NPDS has plate boxes, so it measures detection: precision 0.877 and recall 0.807. Bapatla has plate text, so it measures the full read: 31.6 percent exact, 36.7 percent with our grammar. The safety metric is accepted and wrong: 15 of 215 reads were accepted at the 0.80 threshold but wrong. These cannot cause a wrong Allow on their own, because Allow also needs an exact match with a registered vehicle, but fine-tuning and threshold calibration must lower this number. Two-row plates are the main weakness: 17 percent against 62 percent for one-row plates.");
   table(s, [
-    ["Metric", "Definition", "Why it matters"],
-    ["Precision / Recall", "TP ÷ (TP + FP)  /  TP ÷ (TP + FN)", "Missed and false plate detections"],
-    ["AP@0.5", "Average precision with IoU ≥ 0.5", "Standard detection quality"],
-    ["OCR exact match", "Share of crops read completely correctly", "Plate must match exactly"],
-    ["Character error rate", "Edit distance ÷ number of characters", "How close wrong reads are"],
-    ["End-to-end exact match", "Correct plate from the full image, with and without grammar", "What the gate actually sees"],
-    [{ text: "Accepted and wrong", options: { bold: true, color: RED } }, "Reads above the threshold that are wrong", { text: "Safety: must stay near zero", options: { bold: true } }],
-    ["Sent to Check", "Share of reads below the threshold or invalid", "Guard workload"],
-  ], { x: M, y: TOP + 0.1, w: CW, colW: [2.9, 5.2, 4.03], size: 15, headSize: 15 });
-  pill(s, M, 6.45, 4.6, "ACCURACY RESULTS: TO BE MEASURED", AMBER);
+    ["Metric", "Definition", "Baseline result"],
+    ["Detection precision / recall", "TP ÷ (TP + FP)  /  TP ÷ (TP + FN)", "0.877 / 0.807  (NPDS, 362 images)"],
+    ["Detection AP@0.5", "Average precision with IoU ≥ 0.5", "0.785  (NPDS)"],
+    ["End-to-end exact match", "Correct plate from the full image, without / with grammar", "0.316 / 0.367  (Bapatla, 215 images)"],
+    ["One-row / two-row plates", "End-to-end exact match by plate layout", "0.624 / 0.174  (Bapatla)"],
+    ["Accepted and correct", "Reads at or above τ = 0.80 that are right", "51 of 215  (23.7%)"],
+    [{ text: "Accepted and wrong", options: { bold: true, color: RED } }, "Reads at or above τ = 0.80 that are wrong", { text: "15 of 215  (7.0%)", options: { bold: true, color: RED } }],
+    ["Sent to Check", "Reads below the threshold or invalid", "149 of 215  (69.3%)"],
+  ], { x: M, y: TOP + 0.1, w: CW, colW: [3.0, 4.9, 4.23], size: 15, headSize: 15 });
+  pill(s, M, TOP + 4.15, 5.6, "PRETRAINED MODELS · PUBLIC INDIAN DATA · BEFORE FINE-TUNING", BLUE);
 }
 
 // 34 Performance
@@ -854,22 +840,22 @@ addSection("Testing, planning and outcomes");
 
 // 37 Work distribution and status
 {
-  const s = content("Work Distribution and Current Status", "The team split the work into four areas so we could work in parallel, with everyone sharing data labelling. Then give an honest status. Implemented and tested: the recognition pipeline with pretrained models, the decision service, the API, the guard and admin screens, the video worker and live camera, security and deployment scripts. In progress: labelling, fine-tuning and the accuracy evaluation. Planned: the pilot with the guards.");
+  const s = content("Work Distribution and Current Status", "The team split the work into four areas so we could work in parallel, with everyone sharing data labelling. Then give an honest status. Implemented and tested: the recognition pipeline with pretrained models, the decision service, the API, the guard and admin screens, the video worker and live camera, security and deployment scripts, and the baseline accuracy on public data. Future work: labelling our own gate images, fine-tuning, the locked-test-set evaluation and a pilot with the guards.");
   const areas = [["Data and evaluation", "Data collection, labelling, plate-disjoint split, evaluation harness"], ["Detection and video", "Plate detector, tracker, best-crop buffer, video worker"],
     ["OCR and Indian grammar", "OCR model, normalisation, grammar, look-alike correction, voting"], ["Backend and web app", "API, decision service, database, guard and admin screens, deployment"]];
   areas.forEach(([h, b], i) => card(s, M + (i % 2) * 3.65, TOP + 0.15 + Math.floor(i / 2) * 2.6, 3.45, 2.4, h, b, { num: i + 1, size: 14, headSize: 15 }));
-  const st = [["Implemented and tested", "Pipeline (pretrained models), decision, API, guard and admin UI, video worker, live camera, security, deployment scripts", GREEN, "E8F5EE"],
-    ["In progress", "Data labelling, fine-tuning, accuracy evaluation on the locked test set", AMBER, "FEF5E0"],
-    ["Planned", "Pilot with the guards; results added to the report", BLUE, TINT]];
+  const st = [["Implemented and tested", "Pipeline, decision, API, guard and admin UI, video worker, live camera, security, deployment", GREEN, "E8F5EE"],
+    ["Measured", "Speed 24.8–36.9 frames/s on a CPU; baseline accuracy on public Indian data", AMBER, "FEF5E0"],
+    ["Future work", "Gate-image labelling, fine-tuning, locked test set, pilot with the guards", BLUE, TINT]];
   st.forEach(([h, b, c, f], i) => card(s, 8.15, TOP + 0.15 + i * 1.75, 4.58, 1.6, h, b, { fill: f, headColor: c, size: 13, headSize: 15 }));
 }
 
 // 38 Outcomes and future scope
 {
-  const s = content("Expected Outcomes and Future Scope", "Summarise what the project delivers: a working gate system, an honest accuracy evaluation, documentation and open-source code. The same system suits other controlled entrances such as hostels, parking areas and office campuses. Future work: learning from guard corrections, better handling of two-row and angled plates, bikes and night-time, more cameras and the exit gate, and testing on low-power edge devices.");
-  card(s, M, TOP + 0.15, 3.85, 5.1, "Expected deliverables", ["Working offline gate system", "Accuracy report: pretrained vs fine-tuned", "Project report, guides and model cards", "Source code (AGPL-3.0)"], { fill: "E8F5EE", headColor: GREEN, size: 15 });
+  const s = content("Outcomes and Future Scope", "Summarise what the project delivers: a working gate system, a measured accuracy baseline, documentation and open-source code. The same system suits other controlled entrances such as hostels, parking areas and office campuses. Future work: learning from guard corrections, better handling of two-row and angled plates, bikes and night-time, more cameras and the exit gate, and testing on low-power edge devices.");
+  card(s, M, TOP + 0.15, 3.85, 5.1, "Deliverables", ["Working offline gate system", "Speed benchmark and baseline accuracy report", "Project report, guides and model cards", "Source code (AGPL-3.0)"], { fill: "E8F5EE", headColor: GREEN, size: 15 });
   card(s, M + 4.1, TOP + 0.15, 3.85, 5.1, "Practical applications", ["Campus and college gates", "Hostel and residential entrances", "Parking areas", "Office and institutional campuses"], { size: 15 });
-  card(s, M + 8.2, TOP + 0.15, 3.93, 5.1, "Future scope", ["Retrain OCR from guard corrections", "Perspective correction; two-row layout step", "Bikes, night-time, exit gate, more cameras", "Low-power edge devices (Raspberry Pi 5, Jetson)"], { fill: TINT, headColor: BLUE, size: 15 });
+  card(s, M + 8.2, TOP + 0.15, 3.93, 5.1, "Future scope", ["Fine-tune detector and OCR on gate images", "Retrain OCR from guard corrections", "Perspective correction; two-row layout step", "Bikes, night-time, exit gate, more cameras", "Low-power edge devices (Raspberry Pi 5, Jetson)"], { fill: TINT, headColor: BLUE, size: 15 });
 }
 
 // 39 References
@@ -884,9 +870,9 @@ addSection("Testing, planning and outcomes");
 
 // 40 Conclusion
 {
-  const s = dark("Conclusion and Thank You", "Conclude with three messages. The problem is real at our gate and the plate, not the tag, should decide. The approach is safe: the system advises, Allow only on an exact confident match, and everything doubtful goes to the guard. The plan is feasible: it runs on one CPU laptop with open-source tools, and its accuracy will be measured honestly. Thank the HOD, our guide and the faculty, and invite questions before the live demonstration.");
+  const s = dark("Conclusion and Thank You", "Conclude with three messages. The problem is real at our gate and the plate, not the tag, should decide. The approach is safe: the system advises, Allow only on an exact confident match, and everything doubtful goes to the guard. The system works: it runs on one CPU laptop with open-source tools at 25 to 37 frames per second, and its baseline accuracy is measured honestly; fine-tuning is the next step. Thank the HOD, our guide and the faculty, and invite questions before the live demonstration.");
   text(s, "Conclusion", { x: M, y: 0.5, w: CW, h: 0.8, fontSize: 34, bold: true, color: WHITE, fontFace: THEME.headFontFace });
-  const pts = [["Real problem", "At our gate the plate, not a movable tag, should decide who enters."], ["Safe design", "The system advises; Allow only on an exact, confident match. Doubt goes to the guard."], ["Feasible plan", "One CPU laptop, open-source tools, accuracy measured on a locked test set."]];
+  const pts = [["Real problem", "At our gate the plate, not a movable tag, should decide who enters."], ["Safe design", "The system advises; Allow only on an exact, confident match. Doubt goes to the guard."], ["Working system", "One CPU laptop, 25–37 frames/s, baseline accuracy measured; fine-tuning next."]];
   pts.forEach(([h, b], i) => {
     const x = M + i * 4.1;
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: 1.6, w: 3.85, h: 2.4, rectRadius: 0.08, fill: { color: "24375A" }, line: { color: "24375A" } });

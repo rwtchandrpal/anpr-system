@@ -56,23 +56,23 @@ Decoding took 3 ms and tracking under 1 ms; detection is the slowest stage. Even
 
 ### 5.1.3 Recognition Accuracy
 
-The evaluation harness (`eval/run.py`) imports `anpr_core` directly, so the numbers come from the code the application runs. It reports detection precision, recall and AP@0.5; OCR exact match and character error rate; end-to-end exact match with and without grammar; and the outcome at the threshold (accepted and correct, **accepted and wrong**, sent to Check), on a locked set of the team's own gate images that shares no plate with training data.
+The evaluation harness (`eval/run.py`) imports `anpr_core` directly, so the numbers come from the code the application runs. As the team's own gate photographs and fine-tuning are not yet complete, Table 9 gives the **pretrained (zero-shot) baseline** on the plate-disjoint validation split of two public Indian datasets: NPDS (boxes only) for detection and Bapatla (text only) for end-to-end reading.
 
-<div align="center"><b>Table 9: Recognition Accuracy: Pretrained Baseline vs. Fine-Tuned Models</b></div>
+<div align="center"><b>Table 9: Recognition Accuracy of the Pretrained Baseline on Public Indian Datasets</b></div>
 
-| Metric (locked test set, n = [PLACEHOLDER]) | Pretrained baseline | Fine-tuned | Fine-tuned + grammar |
-|---|---|---|---|
-| Detection precision / recall | [PLACEHOLDER] | [PLACEHOLDER] | — |
-| Detection AP@0.5 | [PLACEHOLDER] | [PLACEHOLDER] | — |
-| OCR exact match (ground-truth crops) | [PLACEHOLDER] | [PLACEHOLDER] | [PLACEHOLDER] |
-| OCR character error rate | [PLACEHOLDER] | [PLACEHOLDER] | [PLACEHOLDER] |
-| End-to-end exact match | [PLACEHOLDER] | [PLACEHOLDER] | [PLACEHOLDER] |
-| Accepted and correct (at τ = 0.80) | [PLACEHOLDER] | [PLACEHOLDER] | [PLACEHOLDER] |
-| **Accepted and wrong** | [PLACEHOLDER] | [PLACEHOLDER] | [PLACEHOLDER] |
-| Sent to Check | [PLACEHOLDER] | [PLACEHOLDER] | [PLACEHOLDER] |
-| Two-row plates, end-to-end exact match | [PLACEHOLDER] | [PLACEHOLDER] | [PLACEHOLDER] |
+| Metric | Data set (validation split) | Pretrained baseline |
+|---|---|---|
+| Detection precision / recall | NPDS, 362 images | 0.877 / 0.807 |
+| Detection AP@0.5 | NPDS, 362 images | 0.785 |
+| End-to-end exact match, raw OCR | Bapatla, 215 images | 0.316 |
+| End-to-end exact match, with grammar | Bapatla, 215 images | 0.367 |
+| Accepted and correct (at τ = 0.80) | Bapatla, 215 images | 51 (23.7%) |
+| **Accepted and wrong** (at τ = 0.80) | Bapatla, 215 images | **15 (7.0%)** |
+| Sent to Check (at τ = 0.80) | Bapatla, 215 images | 149 (69.3%) |
+| Exact match, one-row plates (wide box) | Bapatla, 101 images | 0.624 |
+| Exact match, two-row plates (tall box) | Bapatla, 92 images | 0.174 |
 
-*[PLACEHOLDER: fill from `eval/results/` and explain the change from baseline to fine-tuned, the voting gain and the pilot results.]*
+The detector is usable as it is, but the OCR is the weak stage: about one plate in three is read exactly, grammar adds about 5 points, and two-row plates are the main problem. About 22% of accepted reads were wrong, mostly a dropped last character read with high confidence, so τ = 0.80 is not yet safe; this cannot give a wrong Allow on its own, since Allow also needs an exact registered match, but fine-tuning and threshold calibration must lower it. Other OCR engines did worse on the same images (PaddleOCR 0.270, EasyOCR 0.070, Tesseract 0.051 with grammar).
 
 ## 5.2 System / Web Application Output
 
@@ -80,37 +80,37 @@ All screenshots use demonstration data (made-up owners from `docs/demo/vehicles.
 
 **Login (Figure 10).** After login the user goes to the guard screen or admin dashboard by role; a wrong password shows a generic error, and repeated failures are blocked for 15 minutes.
 
-*[PLACEHOLDER: Figure 10 — screenshot of the login page at https://localhost/login.]*
+![Login screen](figures/fig10.png)
 
 <div align="center"><b>Figure 10: Login Screen</b></div>
 
 **Guard screen: Allow (Figure 11).** For the registered demo plate `MH12AB1234`, a large green card shows a tick icon, the word ALLOW, the plate, the crop, the reason and the time, readable from about one metre and without relying on colour.
 
-*[PLACEHOLDER: Figure 11 — guard screen with the Allow card for MH12AB1234.]*
+![Guard screen with an Allow result](figures/fig11.png)
 
 <div align="center"><b>Figure 11: Guard Screen Showing an Allow Result</b></div>
 
-**Guard screen: Check (Figure 12).** For the unregistered plate `TN09BC4321`, an amber CHECK card appears with an alert sound. The guard corrects the plate or chooses a purpose (for example *Delivery*) and presses **Allowed** or **Turned away**.
+**Guard screen: Check (Figure 12).** For the unregistered plate `TN09BC4321`, an amber CHECK card appears with an alert sound. The guard corrects the plate or chooses a purpose (here *Department visit*) and presses **Allowed** or **Turned away**.
 
-*[PLACEHOLDER: Figure 12 — guard screen with the Check card for TN09BC4321 and the visitor form open.]*
+![Guard screen with a Check result and the visitor form](figures/fig12.png)
 
 <div align="center"><b>Figure 12: Guard Screen Showing a Check Result with the Visitor Form</b></div>
 
 **Vehicles and import (Figure 13).** The admin adds, edits, deactivates and blocks vehicles; an uploaded CSV or Excel file is previewed with per-row errors before the good rows are saved.
 
-*[PLACEHOLDER: Figure 13 — admin vehicles page and the import preview with per-row errors.]*
+![Registered vehicles and import preview](figures/fig13.png)
 
 <div align="center"><b>Figure 13: Admin: Registered Vehicles and CSV/Excel Import Preview</b></div>
 
-**Entry search (Figure 14).** A full, partial or misread plate is searched with date, type, decision and outcome filters; an entry shows its crop, raw and corrected plates, confidence, reason and audit trail.
+**Entry search (Figure 14).** A full, partial or misread plate is searched with date, type, decision and outcome filters; when there is no exact match the closest plates are listed (here `MH12AB1Z34` finds `MH12AB1234`). Opening an entry shows its crop, raw and corrected plates, confidence, reason and model version.
 
-*[PLACEHOLDER: Figure 14 — admin entries page with a fuzzy search and the entry detail drawer open.]*
+![Fuzzy entry search and entry detail](figures/fig14.png)
 
-<div align="center"><b>Figure 14: Admin: Entry Search and Entry Detail with Audit Trail</b></div>
+<div align="center"><b>Figure 14: Admin: Fuzzy Entry Search and Entry Detail</b></div>
 
 **Reports (Figure 15).** Entries per day and per hour, registered vs. visitor counts and visitor purposes for a date range, each with a table view and an audited CSV download.
 
-*[PLACEHOLDER: Figure 15 — admin reports page with charts.]*
+![Reports dashboard](figures/fig15.png)
 
 <div align="center"><b>Figure 15: Admin: Reports Dashboard</b></div>
 
@@ -120,10 +120,10 @@ All screenshots use demonstration data (made-up owners from `docs/demo/vehicles.
 
 The application objectives of Chapter 3 are met: the decision rule behaves as specified in every tested branch, including failures (objective 2); the guard screen updates in real time with offline and stale warnings (3); one passage gives one entry with its raw read and model version (4); and the admin functions and security controls are implemented and tested (5, 6).
 
-For objective 7 the tools (plate-disjoint split, locked test set, evaluation harness) work, but results await labelled gate data and fine-tuning. *[PLACEHOLDER: update this paragraph with the measured accuracy.]*
+For objective 7 the evaluation tools work and the pretrained baseline is measured (Table 9); since uncertain reads go to Check, its low OCR accuracy makes the system slower, not less safe.
 
 ### 5.3.2 Limitations
 
-1. **Pretrained models; accuracy not yet measured.** Until fine-tuning, more reads go to Check (slower, not less safe); the locked test set and guard pilot were not complete, and the benchmark used a synthetic video. *[PLACEHOLDER: revise once results exist.]*
-2. **Coverage.** Two-row plates not yet measured; camera within about 30° of straight-on; no bikes, night-time or barrier control.
+1. **Pretrained models only.** Accuracy was measured on public data, not at the college gate; fine-tuning, the locked gate test set and the guard pilot are not complete, and the speed benchmark used a synthetic video.
+2. **Coverage.** Two-row plates are read poorly (0.174 exact match); camera within about 30° of straight-on; no bikes, night-time or barrier control.
 3. **Single laptop.** No high availability beyond restarts and backups; remote browsers share one IP in the login limiter and audit log.
