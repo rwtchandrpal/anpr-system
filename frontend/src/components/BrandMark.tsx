@@ -12,18 +12,17 @@ export default function BrandMark({ compact = false }: { compact?: boolean }) {
           width: 34,
           height: 34,
           flexShrink: 0,
-          borderRadius: 2,
+          borderRadius: 1,
           display: "grid",
           placeItems: "center",
-          color: TOKENS.accent,
-          bgcolor: TOKENS.raised,
-          border: `1px solid ${TOKENS.lineStrong}`,
+          color: "#ffffff",
+          bgcolor: TOKENS.accent,
         }}
       >
         <ScanLine size={19} strokeWidth={2.2} />
       </Box>
       <Box sx={{ lineHeight: 1.15, display: compact ? "none" : "block", whiteSpace: "nowrap" }}>
-        <Typography component="div" sx={{ fontWeight: 700, fontSize: 15, color: "text.primary" }}>
+        <Typography component="div" sx={{ fontWeight: 700, fontSize: 15, color: TOKENS.accent }}>
           Gate Entry
         </Typography>
         <Typography

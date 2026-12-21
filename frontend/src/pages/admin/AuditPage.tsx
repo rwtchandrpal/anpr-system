@@ -89,8 +89,8 @@ export default function AuditPage() {
         <TextField label="To" type="date" size="small" value={to} onChange={set(setTo)} slotProps={{ inputLabel: { shrink: true } }} />
       </Stack>
       <Card>
-        <TableContainer>
-          <Table size="small">
+        <TableContainer sx={{ maxHeight: "calc(100vh - 260px)" }}>
+          <Table size="small" stickyHeader>
             <TableHead>
               <TableRow>
                 <TableCell>Time</TableCell>

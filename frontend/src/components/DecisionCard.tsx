@@ -14,7 +14,7 @@ export default function DecisionCard({ entry, children }: { entry: Entry; childr
 
   return (
     <Card
-      sx={{ borderWidth: 3, borderColor: `${color}.main`, overflow: "hidden" }}
+      sx={{ borderWidth: 2, borderColor: `${color}.main`, overflow: "hidden" }}
       role="status"
       aria-live="assertive"
       aria-label={`${allow ? "Allow" : "Check"}: ${reasonText(entry.decision_reason)}`}
@@ -35,7 +35,8 @@ export default function DecisionCard({ entry, children }: { entry: Entry; childr
             width: { xs: 64, md: 84 },
             height: { xs: 64, md: 84 },
             borderRadius: "50%",
-            bgcolor: "rgba(0,0,0,0.12)",
+            bgcolor: "rgba(255,255,255,0.16)",
+            border: "2px solid rgba(255,255,255,0.5)",
             display: "grid",
             placeItems: "center",
             flexShrink: 0,
@@ -44,7 +45,7 @@ export default function DecisionCard({ entry, children }: { entry: Entry; childr
           <Icon aria-hidden strokeWidth={2.4} size="58%" />
         </Box>
         <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontSize: { xs: 44, md: 68 }, fontWeight: 800, lineHeight: 1, letterSpacing: 1 }}>
+          <Typography sx={{ fontSize: { xs: 44, md: 64 }, fontWeight: 800, lineHeight: 1, letterSpacing: 2 }}>
             {allow ? "ALLOW" : "CHECK"}
           </Typography>
           <Typography sx={{ fontSize: { xs: 18, md: 22 }, fontWeight: 600, mt: 0.5 }}>
@@ -56,7 +57,9 @@ export default function DecisionCard({ entry, children }: { entry: Entry; childr
           <Typography sx={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1 }}>
             Captured
           </Typography>
-          <Typography sx={{ fontSize: 26, fontWeight: 700 }}>{formatTime(entry.captured_at)}</Typography>
+          <Typography sx={{ fontSize: 26, fontWeight: 700, fontFamily: PLATE_FONT }}>
+            {formatTime(entry.captured_at)}
+          </Typography>
         </Box>
       </Box>
       {/* The card body is a size container: the plate font follows the card's width. */}
@@ -72,7 +75,7 @@ export default function DecisionCard({ entry, children }: { entry: Entry; childr
                 display: "inline-flex",
                 alignItems: "stretch",
                 border: "3px solid #0f172a",
-                borderRadius: 2,
+                borderRadius: 1,
                 bgcolor: "#fff",
                 overflow: "hidden",
                 maxWidth: "100%",
@@ -146,9 +149,10 @@ export default function DecisionCard({ entry, children }: { entry: Entry; childr
                 minWidth: 0,
                 maxWidth: 380,
                 objectFit: "contain",
-                borderRadius: 2,
+                borderRadius: 1,
                 border: 1,
                 borderColor: "divider",
+                bgcolor: "background.default",
               }}
             />
           )}

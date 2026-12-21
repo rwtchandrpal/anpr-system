@@ -35,7 +35,7 @@ import {
 import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { useLogout, useMe } from "../auth";
-import { SIDEBAR, TOKENS } from "../theme";
+import { PLATE_FONT, SIDEBAR, TOKENS } from "../theme";
 import BrandMark from "./BrandMark";
 import { TopBarSlotContext } from "./TopBar";
 
@@ -112,7 +112,7 @@ function ToggleButton({
           width: 34,
           height: 34,
           color: SIDEBAR.text,
-          border: `1px solid ${TOKENS.lineStrong}`,
+          border: `1px solid ${SIDEBAR.line}`,
           flexShrink: 0,
           "&:hover": { bgcolor: SIDEBAR.hover, color: SIDEBAR.activeText },
         }}
@@ -191,13 +191,15 @@ function Sidebar({ onNavigate, collapsed = false, onToggle, toggleLabel }: Sideb
                     aria-label={collapsed ? link.label : undefined}
                     sx={{
                       mb: 0.25,
-                      py: 0.9,
+                      py: 0.75,
                       justifyContent: collapsed ? "center" : "flex-start",
                       color: SIDEBAR.text,
                       "& .MuiListItemIcon-root": { color: SIDEBAR.muted, minWidth: 36 },
                       position: "relative",
                       "&:hover": { bgcolor: SIDEBAR.hover, color: SIDEBAR.activeText },
+                      fontWeight: 500,
                       "&.active": {
+                        fontWeight: 600,
                         bgcolor: SIDEBAR.active,
                         color: SIDEBAR.activeText,
                         "& .MuiListItemIcon-root": { color: SIDEBAR.accent },
@@ -205,10 +207,10 @@ function Sidebar({ onNavigate, collapsed = false, onToggle, toggleLabel }: Sideb
                           content: '""',
                           position: "absolute",
                           left: -12,
-                          top: 8,
-                          bottom: 8,
+                          top: 6,
+                          bottom: 6,
                           width: 3,
-                          borderRadius: "0 3px 3px 0",
+                          borderRadius: "0 2px 2px 0",
                           bgcolor: SIDEBAR.accent,
                         },
                       },
@@ -221,7 +223,7 @@ function Sidebar({ onNavigate, collapsed = false, onToggle, toggleLabel }: Sideb
                       <ListItemText
                         primary={link.label}
                         slotProps={{
-                          primary: { sx: { fontSize: 14, fontWeight: 500, whiteSpace: "nowrap" } },
+                          primary: { sx: { fontSize: 14, fontWeight: "inherit", whiteSpace: "nowrap" } },
                         }}
                       />
                     )}
@@ -251,7 +253,12 @@ function Clock() {
   }, []);
   return (
     <Typography
-      sx={{ fontSize: 14, color: "text.secondary", display: { xs: "none", sm: "block" } }}
+      sx={{
+        fontSize: 13,
+        color: "text.secondary",
+        fontFamily: PLATE_FONT,
+        display: { xs: "none", sm: "block" },
+      }}
     >
       {now.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}
       {" · "}
@@ -333,7 +340,7 @@ export default function AppShell() {
             backgroundImage: "none",
           }}
         >
-          <Toolbar sx={{ gap: 2, minHeight: { xs: 60, sm: 64 } }}>
+          <Toolbar sx={{ gap: 2, minHeight: { xs: 56, sm: 60 } }}>
             {isAdmin && !wide && (
               <Tooltip title="Open menu">
                 <IconButton
@@ -373,7 +380,7 @@ export default function AppShell() {
                   sx={{ color: "text.primary", gap: 1, pl: 0.75, pr: 1.25 }}
                 >
                   <Avatar
-                    sx={{ width: 32, height: 32, fontSize: 13, fontWeight: 700 }}
+                    sx={{ width: 30, height: 30, fontSize: 12, fontWeight: 700 }}
                   >
                     {initials(name)}
                   </Avatar>
@@ -416,7 +423,7 @@ export default function AppShell() {
         </AppBar>
         <Box
           component="main"
-          sx={{ flex: 1, p: { xs: 2, md: 3, lg: 4 }, width: "100%", maxWidth: 1440, mx: "auto" }}
+          sx={{ flex: 1, p: { xs: 2, md: 2.5, lg: 3 }, width: "100%", maxWidth: 1440, mx: "auto" }}
         >
           <Suspense
             fallback={

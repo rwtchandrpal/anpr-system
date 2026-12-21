@@ -90,8 +90,8 @@ export default function VehiclesPage() {
         </TextField>
       </Stack>
       <Card>
-        <TableContainer>
-          <Table size="small">
+        <TableContainer sx={{ maxHeight: "calc(100vh - 260px)" }}>
+          <Table size="small" stickyHeader>
             <TableHead>
               <TableRow>
                 <TableCell>Plate</TableCell>
@@ -106,7 +106,7 @@ export default function VehiclesPage() {
             <TableBody>
               {vehicles.data?.items.map((v) => (
                 <TableRow key={v.id} hover>
-                  <TableCell sx={{ fontFamily: PLATE_FONT, fontSize: 16 }}>{v.plate}</TableCell>
+                  <TableCell sx={{ fontFamily: PLATE_FONT, fontSize: 14, fontWeight: 600 }}>{v.plate}</TableCell>
                   <TableCell>{v.owner_name}</TableCell>
                   <TableCell>{v.category}</TableCell>
                   <TableCell>{v.department}</TableCell>

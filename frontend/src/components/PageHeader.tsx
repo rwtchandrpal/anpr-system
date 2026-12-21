@@ -21,7 +21,7 @@ export default function PageHeader({ title, subtitle, actions }: Props) {
           {title}
         </Typography>
         {subtitle && (
-          <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+          <Typography color="text.secondary" sx={{ mt: 0.25, fontSize: 14 }}>
             {subtitle}
           </Typography>
         )}

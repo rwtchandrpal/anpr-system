@@ -30,19 +30,19 @@ import { OUTCOMES } from "../../text";
 import { CHART, TOKENS } from "../../theme";
 import PageHeader from "../../components/PageHeader";
 
-// Validated categorical slots 1-3 (dataviz default palette, dark steps checked against the
-// card surface), fixed by entity.
+// Muted institutional series colours (navy, steel blue, slate), fixed by entity.
 const COLORS = CHART.series;
 const SINGLE = CHART.single;
 const AXIS = { fontSize: 12, fill: CHART.axis };
 const GRID = CHART.grid;
 const TEXT = CHART.text;
-/** Dark tooltip box for every chart. */
+/** Tooltip box for every chart. */
 const TIP = {
   contentStyle: {
-    background: TOKENS.raised,
+    background: TOKENS.surface,
     border: `1px solid ${TOKENS.lineStrong}`,
-    borderRadius: 8,
+    borderRadius: 4,
+    boxShadow: "0 2px 8px rgba(15, 23, 42, 0.08)",
     color: TOKENS.ink,
     fontSize: 13,
   },
@@ -60,12 +60,22 @@ function shortDay(day: string) {
 
 function Tile({ label, value }: { label: string; value: number | string }) {
   return (
-    <Card sx={{ flex: "1 1 160px" }}>
-      <CardContent>
-        <Typography sx={{ fontSize: 13, fontWeight: 600, color: "text.secondary" }}>
+    <Card sx={{ flex: "1 1 150px" }}>
+      <CardContent sx={{ py: 1.5, "&:last-child": { pb: 1.5 } }}>
+        <Typography
+          sx={{
+            fontSize: 11,
+            fontWeight: 600,
+            color: "text.secondary",
+            textTransform: "uppercase",
+            letterSpacing: 0.6,
+          }}
+        >
           {label}
         </Typography>
-        <Typography sx={{ fontSize: 32, fontWeight: 750, letterSpacing: -0.5, mt: 0.5 }}>
+        <Typography
+          sx={{ fontSize: 26, fontWeight: 650, mt: 0.25, fontVariantNumeric: "tabular-nums" }}
+        >
           {value}
         </Typography>
       </CardContent>
@@ -86,15 +96,31 @@ function Section({
 }) {
   return (
     <Card>
+      <Stack
+        direction="row"
+        sx={{
+          alignItems: "center",
+          px: 2,
+          py: 1,
+          borderBottom: 1,
+          borderColor: "divider",
+          bgcolor: TOKENS.raised,
+        }}
+      >
+        <Typography variant="h6" component="h2" sx={{ flex: 1 }}>
+          {title}
+        </Typography>
+        <Button
+          size="small"
+          variant="outlined"
+          component="a"
+          href={csv}
+          startIcon={<Download size={16} aria-hidden />}
+        >
+          CSV
+        </Button>
+      </Stack>
       <CardContent>
-        <Stack direction="row" sx={{ alignItems: "center", mb: 1 }}>
-          <Typography variant="h6" component="h2" sx={{ flex: 1 }}>
-            {title}
-          </Typography>
-          <Button size="small" component="a" href={csv} startIcon={<Download size={18} aria-hidden />}>
-            CSV
-          </Button>
-        </Stack>
         {children}
         <Box component="details" sx={{ mt: 1 }}>
           <summary>Show as table</summary>
@@ -199,7 +225,7 @@ export default function ReportsPage() {
       >
         <ResponsiveContainer width="100%" height={280}>
           <BarChart data={daily.data ?? []} barCategoryGap="20%">
-            <CartesianGrid vertical={false} stroke={GRID} />
+            <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="3 3" />
             <XAxis dataKey="day" tick={AXIS} tickLine={false} axisLine={{ stroke: CHART.baseline }} tickFormatter={shortDay} minTickGap={16} />
             <YAxis allowDecimals={false} tick={AXIS} tickLine={false} axisLine={false} width={36} />
             <Tooltip {...TIP} cursor={{ fill: CHART.cursor }} />
@@ -208,9 +234,9 @@ export default function ReportsPage() {
               // Text stays in the normal text colour; the swatch carries the series colour.
               formatter={(value: string) => <span style={{ color: TEXT }}>{value}</span>}
             />
-            <Bar dataKey="registered" name="Registered" stackId="a" fill={COLORS.registered} stroke={TOKENS.surface} strokeWidth={2} />
-            <Bar dataKey="visitor" name="Visitor" stackId="a" fill={COLORS.visitor} stroke={TOKENS.surface} strokeWidth={2} />
-            <Bar dataKey="unknown" name="Unknown" stackId="a" fill={COLORS.unknown} stroke={TOKENS.surface} strokeWidth={2} radius={[4, 4, 0, 0]} />
+            <Bar dataKey="registered" name="Registered" stackId="a" fill={COLORS.registered} stroke={TOKENS.surface} strokeWidth={1} />
+            <Bar dataKey="visitor" name="Visitor" stackId="a" fill={COLORS.visitor} stroke={TOKENS.surface} strokeWidth={1} />
+            <Bar dataKey="unknown" name="Unknown" stackId="a" fill={COLORS.unknown} stroke={TOKENS.surface} strokeWidth={1} radius={[2, 2, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </Section>
@@ -233,7 +259,7 @@ export default function ReportsPage() {
       >
         <ResponsiveContainer width="100%" height={240}>
           <BarChart data={hourly.data ?? []}>
-            <CartesianGrid vertical={false} stroke={GRID} />
+            <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="3 3" />
             <XAxis dataKey="hour" tick={AXIS} tickLine={false} axisLine={{ stroke: CHART.baseline }} tickFormatter={(h: number) => `${h}`} />
             <YAxis allowDecimals={false} tick={AXIS} tickLine={false} axisLine={false} width={36} />
             <Tooltip
@@ -242,7 +268,7 @@ export default function ReportsPage() {
               labelFormatter={(h) => `${String(h).padStart(2, "0")}:00 to ${String(h).padStart(2, "0")}:59`}
               formatter={(v) => [v, "Entries"]}
             />
-            <Bar dataKey="count" name="Entries" fill={SINGLE} radius={[4, 4, 0, 0]} />
+            <Bar dataKey="count" name="Entries" fill={SINGLE} radius={[2, 2, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </Section>
@@ -268,11 +294,11 @@ export default function ReportsPage() {
         ) : (
           <ResponsiveContainer width="100%" height={40 + 36 * (purposes.data?.length ?? 1)}>
             <BarChart data={purposes.data ?? []} layout="vertical" margin={{ left: 24 }}>
-              <CartesianGrid horizontal={false} stroke={GRID} />
+              <CartesianGrid horizontal={false} stroke={GRID} strokeDasharray="3 3" />
               <XAxis type="number" allowDecimals={false} tick={AXIS} tickLine={false} axisLine={false} />
               <YAxis type="category" dataKey="purpose" tick={AXIS} tickLine={false} axisLine={{ stroke: CHART.baseline }} width={140} />
               <Tooltip {...TIP} cursor={{ fill: CHART.cursor }} formatter={(v) => [v, "Visitors"]} />
-              <Bar dataKey="count" name="Visitors" fill={SINGLE} radius={[0, 4, 4, 0]} barSize={20} />
+              <Bar dataKey="count" name="Visitors" fill={SINGLE} radius={[0, 2, 2, 0]} barSize={18} />
             </BarChart>
           </ResponsiveContainer>
         )}

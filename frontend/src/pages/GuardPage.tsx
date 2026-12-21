@@ -134,7 +134,12 @@ function CameraStatusPill({ cameras }: { cameras: CameraStatus[] }) {
         label={label}
         color={down ? "error" : "success"}
         variant={down ? "filled" : "outlined"}
-        sx={{ fontWeight: 700, "& .MuiChip-icon": { ml: 1 } }}
+        sx={{
+          fontWeight: 700,
+          "& .MuiChip-icon": { ml: 1, color: "inherit" },
+          // Offline is urgent: solid red with white text, not the soft badge tint.
+          ...(down && { bgcolor: "error.main", color: "error.contrastText", borderColor: "error.main" }),
+        }}
       />
     </Tooltip>
   );
@@ -303,7 +308,7 @@ export default function GuardPage() {
       <Box
         sx={{
           display: "grid",
-          gap: 3,
+          gap: 2,
           gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 1fr) 380px" },
           alignItems: "start",
         }}
@@ -341,10 +346,10 @@ export default function GuardPage() {
             <Box
               sx={{
                 opacity: stale ? 0.6 : 1,
-                borderRadius: "14px",
+                borderRadius: "6px",
                 "@keyframes checkFlash": {
-                  "0%, 100%": { boxShadow: "0 0 0 0 rgba(245,165,36,0)" },
-                  "50%": { boxShadow: "0 0 0 12px rgba(245,165,36,0.45)" },
+                  "0%, 100%": { boxShadow: "0 0 0 0 rgba(180,83,9,0)" },
+                  "50%": { boxShadow: "0 0 0 8px rgba(180,83,9,0.35)" },
                 },
                 animation: needsGuard(current) ? "checkFlash 1s ease-in-out 4" : "none",
                 "@media (prefers-reduced-motion: reduce)": { animation: "none" },
@@ -357,7 +362,7 @@ export default function GuardPage() {
               </DecisionCard>
             </Box>
           ) : (
-            <Card sx={{ borderStyle: "dashed", borderWidth: 2 }}>
+            <Card sx={{ borderStyle: "dashed", borderColor: TOKENS.lineStrong }}>
               <CardContent sx={{ py: 8, textAlign: "center" }}>
                 <Box
                   sx={{
@@ -365,17 +370,16 @@ export default function GuardPage() {
                     height: 72,
                     mx: "auto",
                     mb: 2,
-                    borderRadius: 3,
+                    borderRadius: 1,
                     color: TOKENS.accent,
-                    bgcolor: TOKENS.raised,
-                    border: `1px solid ${TOKENS.line}`,
+                    bgcolor: TOKENS.accentSoft,
                     display: "grid",
                     placeItems: "center",
                   }}
                 >
                   <ScanLine size={34} aria-hidden />
                 </Box>
-                <Typography sx={{ fontSize: 24, fontWeight: 700 }}>
+                <Typography sx={{ fontSize: 22, fontWeight: 650 }}>
                   {live.cameras.size > 0 ? "Waiting for the next vehicle" : "Ready to check a vehicle"}
                 </Typography>
                 <Typography sx={{ fontSize: 18, mt: 1 }} color="text.secondary">
@@ -388,12 +392,16 @@ export default function GuardPage() {
           )}
         </Stack>
 
-        <Stack spacing={3} sx={{ minWidth: 0 }}>
+        <Stack spacing={2} sx={{ minWidth: 0 }}>
           <Card>
-            <CardContent>
-              <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
+            <Box
+              sx={{ px: 2, py: 1.25, borderBottom: 1, borderColor: "divider", bgcolor: TOKENS.raised }}
+            >
+              <Typography variant="h6" component="h2">
                 Check a vehicle
               </Typography>
+            </Box>
+            <CardContent>
               <input
                 ref={fileInput}
                 type="file"
@@ -415,11 +423,11 @@ export default function GuardPage() {
                 }
                 onClick={() => fileInput.current?.click()}
                 disabled={recognise.isPending}
-                sx={{ fontSize: 20, py: 1.75 }}
+                sx={{ fontSize: 18, py: 1.25 }}
               >
                 {recognise.isPending ? "Reading plate…" : "Take / upload photo"}
               </Button>
-              <Divider sx={{ my: 2.5, color: "text.secondary", fontSize: 13 }}>
+              <Divider sx={{ my: 2, color: "text.secondary", fontSize: 12 }}>
                 or type the plate
               </Divider>
               <Box component="form" onSubmit={onManual} sx={{ display: "flex", gap: 1 }}>
@@ -453,7 +461,14 @@ export default function GuardPage() {
             <Stack
               direction="row"
               spacing={1}
-              sx={{ alignItems: "center", px: 2.5, py: 2, borderBottom: 1, borderColor: "divider" }}
+              sx={{
+                alignItems: "center",
+                px: 2,
+                py: 1.25,
+                borderBottom: 1,
+                borderColor: "divider",
+                bgcolor: TOKENS.raised,
+              }}
             >
               <Typography variant="h6" component="h2" sx={{ flex: 1 }}>
                 Today
@@ -475,7 +490,7 @@ export default function GuardPage() {
               />
             </Stack>
             {today.data?.items.length === 0 && (
-              <Typography color="text.secondary" sx={{ p: 2.5 }}>
+              <Typography color="text.secondary" sx={{ p: 2 }}>
                 No entries yet today.
               </Typography>
             )}
@@ -487,18 +502,19 @@ export default function GuardPage() {
                     key={entry.id}
                     selected={current?.id === entry.id}
                     onClick={() => dispatch({ type: "select", entry })}
-                    sx={{ py: 1, gap: 1.5 }}
+                    sx={{ py: 0.5, gap: 1.5 }}
                   >
                     {ok ? (
-                      <Box component={CircleCheck} aria-hidden sx={{ color: "success.main", flexShrink: 0, width: 20, height: 20 }} />
+                      <Box component={CircleCheck} aria-hidden sx={{ color: "success.main", flexShrink: 0, width: 18, height: 18 }} />
                     ) : (
-                      <Box component={TriangleAlert} aria-hidden sx={{ color: "warning.main", flexShrink: 0, width: 20, height: 20 }} />
+                      <Box component={TriangleAlert} aria-hidden sx={{ color: "warning.main", flexShrink: 0, width: 18, height: 18 }} />
                     )}
                     <ListItemText
                       primary={entry.plate || "—"}
                       secondary={`${formatTime(entry.captured_at)} · ${OUTCOMES[entry.outcome]}`}
                       slotProps={{
-                        primary: { sx: { fontFamily: PLATE_FONT, fontSize: 17, fontWeight: 700 } },
+                        primary: { sx: { fontFamily: PLATE_FONT, fontSize: 16, fontWeight: 700 } },
+                        secondary: { sx: { fontVariantNumeric: "tabular-nums", fontSize: 12.5 } },
                       }}
                     />
                     <Chip

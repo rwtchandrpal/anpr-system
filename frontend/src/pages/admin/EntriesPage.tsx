@@ -178,8 +178,8 @@ export default function EntriesPage() {
         </TextField>
       </Stack>
       <Card>
-        <TableContainer>
-          <Table size="small">
+        <TableContainer sx={{ maxHeight: "calc(100vh - 260px)" }}>
+          <Table size="small" stickyHeader>
             <TableHead>
               <TableRow>
                 <TableCell>Time</TableCell>
@@ -204,7 +204,7 @@ export default function EntriesPage() {
                   <TableCell sx={{ whiteSpace: "nowrap", color: "text.secondary" }}>
                     {formatDateTime(e.captured_at)}
                   </TableCell>
-                  <TableCell sx={{ fontFamily: PLATE_FONT, fontSize: 16 }}>
+                  <TableCell sx={{ fontFamily: PLATE_FONT, fontSize: 14, fontWeight: 600 }}>
                     {e.plate ?? "—"}
                     {e.plate_guard_corrected && (
                       <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
