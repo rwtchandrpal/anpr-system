@@ -373,7 +373,7 @@ export default function AppShell() {
                   sx={{ color: "text.primary", gap: 1, pl: 0.75, pr: 1.25 }}
                 >
                   <Avatar
-                    sx={{ width: 32, height: 32, fontSize: 13, fontWeight: 700, bgcolor: "primary.main" }}
+                    sx={{ width: 32, height: 32, fontSize: 13, fontWeight: 700 }}
                   >
                     {initials(name)}
                   </Avatar>

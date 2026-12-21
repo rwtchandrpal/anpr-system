@@ -1,5 +1,7 @@
 import {
+  Box,
   Card,
+  Chip,
   MenuItem,
   Stack,
   Table,
@@ -15,6 +17,7 @@ import { useState } from "react";
 import { get, query, type AuditItem, type Page, type User } from "../../api";
 import Pager from "../../components/PagedTable";
 import { formatDateTime } from "../../text";
+import { PLATE_FONT } from "../../theme";
 import PageHeader from "../../components/PageHeader";
 
 const ACTIONS = [
@@ -101,15 +104,42 @@ export default function AuditPage() {
             <TableBody>
               {audit.data?.items.map((a) => (
                 <TableRow key={a.id}>
-                  <TableCell sx={{ whiteSpace: "nowrap" }}>{formatDateTime(a.at)}</TableCell>
-                  <TableCell>{a.username ?? "system"}</TableCell>
-                  <TableCell>{a.action}</TableCell>
-                  <TableCell>{a.entity ? `${a.entity} ${a.entity_id ?? ""}` : ""}</TableCell>
-                  <TableCell sx={{ fontFamily: "monospace", fontSize: 12, minWidth: 220, maxWidth: 420, wordBreak: "break-word" }}>
-                    {a.before && <div>before: {short(a.before)}</div>}
-                    {a.after && <div>{a.before ? "after: " : ""}{short(a.after)}</div>}
+                  <TableCell sx={{ whiteSpace: "nowrap", color: "text.secondary" }}>
+                    {formatDateTime(a.at)}
                   </TableCell>
-                  <TableCell>{a.ip}</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>{a.username ?? "system"}</TableCell>
+                  <TableCell>
+                    <Chip size="small" variant="outlined" label={a.action} />
+                  </TableCell>
+                  <TableCell>{a.entity ? `${a.entity} ${a.entity_id ?? ""}` : ""}</TableCell>
+                  <TableCell
+                    sx={{
+                      fontFamily: PLATE_FONT,
+                      fontSize: 12,
+                      color: "text.secondary",
+                      minWidth: 260,
+                      maxWidth: 520,
+                      wordBreak: "break-word",
+                    }}
+                  >
+                    {a.before && (
+                      <div>
+                        <Box component="span" sx={{ color: "text.disabled", mr: 1 }}>before</Box>
+                        {short(a.before)}
+                      </div>
+                    )}
+                    {a.after && (
+                      <Box sx={{ mt: a.before ? 0.5 : 0 }}>
+                        {a.before && (
+                          <Box component="span" sx={{ color: "text.disabled", mr: 1 }}>after</Box>
+                        )}
+                        <Box component="span" sx={{ color: "text.primary" }}>{short(a.after)}</Box>
+                      </Box>
+                    )}
+                  </TableCell>
+                  <TableCell sx={{ color: "text.secondary", fontFamily: PLATE_FONT, fontSize: 12 }}>
+                    {a.ip}
+                  </TableCell>
                 </TableRow>
               ))}
               {audit.data?.items.length === 0 && (

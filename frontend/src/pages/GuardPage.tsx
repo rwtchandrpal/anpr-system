@@ -367,8 +367,8 @@ export default function GuardPage() {
                     mb: 2,
                     borderRadius: 3,
                     color: TOKENS.accent,
-                    bgcolor: "rgba(90,162,255,0.1)",
-                    border: "1px solid rgba(90,162,255,0.3)",
+                    bgcolor: TOKENS.raised,
+                    border: `1px solid ${TOKENS.line}`,
                     display: "grid",
                     placeItems: "center",
                   }}

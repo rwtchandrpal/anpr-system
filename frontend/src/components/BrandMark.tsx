@@ -1,4 +1,4 @@
-import { alpha, Box, Typography } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import { ScanLine } from "lucide-react";
 import { TOKENS } from "../theme";
 
@@ -16,8 +16,8 @@ export default function BrandMark({ compact = false }: { compact?: boolean }) {
           display: "grid",
           placeItems: "center",
           color: TOKENS.accent,
-          bgcolor: alpha(TOKENS.accent, 0.12),
-          border: `1px solid ${alpha(TOKENS.accent, 0.35)}`,
+          bgcolor: TOKENS.raised,
+          border: `1px solid ${TOKENS.lineStrong}`,
         }}
       >
         <ScanLine size={19} strokeWidth={2.2} />

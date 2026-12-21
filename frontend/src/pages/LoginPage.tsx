@@ -8,6 +8,8 @@ import { homeFor, useMe } from "../auth";
 import BrandMark from "../components/BrandMark";
 import { TOKENS } from "../theme";
 
+const GRID_LINE = "rgba(255, 255, 255, 0.035)";
+
 const FEATURES = [
   [Gauge, "Plate read and checked in seconds"],
   [ListChecks, "Every entry recorded and searchable"],
@@ -53,7 +55,7 @@ export default function LoginPage() {
           bgcolor: TOKENS.surface,
           borderRight: `1px solid ${TOKENS.line}`,
           // A faint grid, like a monitoring display.
-          backgroundImage: `linear-gradient(${TOKENS.line} 1px, transparent 1px), linear-gradient(90deg, ${TOKENS.line} 1px, transparent 1px)`,
+          backgroundImage: `linear-gradient(${GRID_LINE} 1px, transparent 1px), linear-gradient(90deg, ${GRID_LINE} 1px, transparent 1px)`,
           backgroundSize: "48px 48px",
           backgroundPosition: "-1px -1px",
         }}

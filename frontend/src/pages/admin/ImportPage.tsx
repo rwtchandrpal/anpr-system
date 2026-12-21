@@ -36,7 +36,7 @@ export default function ImportPage() {
   const error = run.error instanceof ApiError ? run.error.message : null;
 
   return (
-    <Stack spacing={2} sx={{ maxWidth: 1000 }}>
+    <Stack spacing={2}>
       <PageHeader
         title="Import vehicles"
         subtitle="Add or update many registered vehicles at once from a CSV or Excel file."

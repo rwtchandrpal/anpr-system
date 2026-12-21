@@ -72,7 +72,7 @@ function SettingsForm() {
         <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
           Recognition and data
         </Typography>
-        <Stack spacing={2} sx={{ maxWidth: 520 }}>
+        <Stack spacing={2}>
           {FIELDS.map((f) => (
             <TextField
               key={f.key}
@@ -174,7 +174,7 @@ function Purposes() {
         <Typography variant="h6" component="h2">
           Visitor purposes
         </Typography>
-        <Typography color="text.secondary" sx={{ mb: 1 }}>
+        <Typography color="text.secondary" sx={{ mb: 2, fontSize: 14 }}>
           The pick-list guards see. Lower order numbers come first. Hide a purpose instead of
           deleting it, so old entries keep it.
         </Typography>
@@ -195,8 +195,6 @@ function Purposes() {
         </Table>
         <Box
           component="form"
-          
-          
           sx={{ mt: 2, display: "flex", gap: 1 }}
           onSubmit={(e: React.FormEvent) => {
             e.preventDefault();
@@ -225,8 +223,17 @@ export default function SettingsPage() {
   return (
     <Stack spacing={2}>
       <PageHeader title="Settings" subtitle="Recognition, data keeping and visitor purposes." />
-      <SettingsForm />
-      <Purposes />
+      <Box
+        sx={{
+          display: "grid",
+          gap: 2,
+          gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 5fr) minmax(0, 7fr)" },
+          alignItems: "start",
+        }}
+      >
+        <SettingsForm />
+        <Purposes />
+      </Box>
     </Stack>
   );
 }

@@ -153,7 +153,7 @@ export default function UsersPage() {
   });
 
   return (
-    <Stack spacing={2} sx={{ maxWidth: 1000 }}>
+    <Stack spacing={2}>
       <PageHeader
         title="Users"
         subtitle="Guard and admin accounts. Turn off an account instead of sharing passwords."

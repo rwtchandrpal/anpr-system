@@ -2,19 +2,26 @@ import { alpha, createTheme } from "@mui/material";
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
 import { createElement } from "react";
 
-// Dark console theme. Every text/background pair below meets WCAG AA (4.5:1) or better.
-// Allow and Check colours are always paired with text and an icon (never colour alone).
+// Neutral graphite control-room theme. Every text/background pair below meets WCAG AA
+// (4.5:1) or better. Blue is kept for primary actions, active navigation and focus; green,
+// amber and red only ever mean success, warning and error. Allow and Check are always shown
+// with text and an icon too (never colour alone).
 export const TOKENS = {
-  bg: "#0b0f16", // page
-  surface: "#121823", // cards, sidebar, top bar
-  raised: "#18202d", // table heads, inputs, hover
-  line: "#232c3b", // hairlines
-  lineStrong: "#2f3a4b", // input borders
-  ink: "#e6edf5", // 15:1 on surface
-  inkSecondary: "#9aa7b8", // 7.3:1 on surface
-  inkMuted: "#7d8a9c", // 5.1:1 on surface
-  accent: "#5aa2ff",
-  cyan: "#38d0f0",
+  bg: "#0f1012", // page (charcoal)
+  surface: "#16181b", // cards, sidebar, top bar (graphite)
+  raised: "#1d2024", // table heads, inputs, menus
+  hover: "#22262b", // row and item hover
+  line: "#2a2d32", // hairlines
+  lineStrong: "#3a3e45", // input and button borders
+  ink: "#e8e9eb", // 14.6:1 on surface
+  inkSecondary: "#a4a8b0", // 7.5:1 on surface
+  inkMuted: "#878c94", // 5.3:1 on surface
+  accent: "#86a8d8", // muted steel blue for text, icons, focus (7.3:1)
+  accentFill: "#3d659f", // primary button fill, white text 5.9:1
+  accentFillHover: "#4672b0",
+  success: "#4fbf83",
+  warning: "#e3a93f",
+  error: "#ef7a7a",
 };
 
 /** Sidebar colours, used by AppShell. */
@@ -23,19 +30,22 @@ export const SIDEBAR = {
   text: TOKENS.inkSecondary,
   muted: TOKENS.inkMuted,
   hover: alpha("#ffffff", 0.04),
-  active: alpha(TOKENS.accent, 0.12),
+  active: alpha(TOKENS.accent, 0.1),
   activeText: TOKENS.ink,
   accent: TOKENS.accent,
   line: TOKENS.line,
 };
 
-/** Chart chrome for Recharts (dark slots validated against the surface, all >= 3:1). */
+/**
+ * Chart chrome for Recharts. Series colours are the validated dark categorical slots blue,
+ * magenta and violet (in stack order), chosen to stay clear of the status colours.
+ */
 export const CHART = {
-  series: { registered: "#338ced", visitor: "#e76624", unknown: "#00a888" },
+  series: { registered: "#338ced", visitor: "#e24d8b", unknown: "#9887ef" },
   single: "#338ced",
   axis: TOKENS.inkSecondary,
   grid: TOKENS.line,
-  baseline: "#3a4556",
+  baseline: "#41454c",
   text: TOKENS.ink,
   cursor: alpha("#ffffff", 0.04),
 };
@@ -45,18 +55,18 @@ const icon = (component: typeof Info) => createElement(component, { size: 20, st
 export const theme = createTheme({
   palette: {
     mode: "dark",
-    primary: { main: TOKENS.accent, contrastText: "#04121f" },
-    secondary: { main: TOKENS.cyan, contrastText: "#03161b" },
-    success: { main: "#3ccf7a", contrastText: "#04210f" },
-    warning: { main: "#f5a524", contrastText: "#1f1300" },
-    error: { main: "#ff7b7b", contrastText: "#2a0606" },
-    info: { main: TOKENS.cyan, contrastText: "#03161b" },
-    text: { primary: TOKENS.ink, secondary: TOKENS.inkSecondary, disabled: "#5b6778" },
+    primary: { main: TOKENS.accent, dark: TOKENS.accentFill, contrastText: "#0c1522" },
+    secondary: { main: TOKENS.inkSecondary, contrastText: TOKENS.bg },
+    success: { main: TOKENS.success, contrastText: "#062414" },
+    warning: { main: TOKENS.warning, contrastText: "#1f1500" },
+    error: { main: TOKENS.error, contrastText: "#2a0707" },
+    info: { main: TOKENS.accent, contrastText: "#0c1522" },
+    text: { primary: TOKENS.ink, secondary: TOKENS.inkSecondary, disabled: "#5f646c" },
     divider: TOKENS.line,
     background: { default: TOKENS.bg, paper: TOKENS.surface },
     action: {
       hover: alpha("#ffffff", 0.04),
-      selected: alpha(TOKENS.accent, 0.12),
+      selected: alpha(TOKENS.accent, 0.1),
       disabledBackground: alpha("#ffffff", 0.06),
     },
   },
@@ -64,7 +74,7 @@ export const theme = createTheme({
   typography: {
     fontFamily: "'Inter Variable', Inter, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif",
     h4: { fontWeight: 650, letterSpacing: -0.5 },
-    h5: { fontWeight: 650, letterSpacing: -0.3, fontSize: "1.45rem" },
+    h5: { fontWeight: 650, letterSpacing: -0.3, fontSize: "1.375rem" },
     h6: { fontWeight: 600, letterSpacing: -0.1, fontSize: "1rem" },
     subtitle2: { fontWeight: 600 },
     body2: { fontSize: "0.875rem" },
@@ -111,12 +121,27 @@ export const theme = createTheme({
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {
-        root: { borderRadius: 8, paddingInline: 14, gap: 2 },
+        root: {
+          borderRadius: 8,
+          paddingInline: 14,
+          gap: 2,
+          variants: [
+            {
+              // Primary buttons: muted steel fill with white text (5.9:1).
+              props: { variant: "contained", color: "primary" },
+              style: {
+                backgroundColor: TOKENS.accentFill,
+                color: "#ffffff",
+                "&:hover": { backgroundColor: TOKENS.accentFillHover },
+              },
+            },
+          ],
+        },
         sizeLarge: { paddingBlock: 10, paddingInline: 20 },
         outlined: {
           borderColor: TOKENS.lineStrong,
           color: TOKENS.ink,
-          "&:hover": { borderColor: "#41506a", backgroundColor: alpha("#ffffff", 0.04) },
+          "&:hover": { borderColor: "#4a4f57", backgroundColor: alpha("#ffffff", 0.04) },
         },
       },
     },
@@ -127,7 +152,7 @@ export const theme = createTheme({
           borderRadius: 8,
           backgroundColor: TOKENS.raised,
           "& .MuiOutlinedInput-notchedOutline": { borderColor: TOKENS.lineStrong },
-          "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#41506a" },
+          "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#4a4f57" },
         },
       },
     },
@@ -161,7 +186,7 @@ export const theme = createTheme({
     },
     MuiTableRow: {
       styleOverrides: {
-        root: { "&.MuiTableRow-hover:hover": { backgroundColor: alpha("#ffffff", 0.03) } },
+        root: { "&.MuiTableRow-hover:hover": { backgroundColor: TOKENS.hover } },
       },
     },
     MuiTablePagination: {
@@ -184,10 +209,10 @@ export const theme = createTheme({
           // Tinted panel with a matching border; text keeps MUI's light tone of the colour.
           variants: (
             [
-              ["success", "#3ccf7a"],
-              ["info", TOKENS.cyan],
-              ["warning", "#f5a524"],
-              ["error", "#ff7b7b"],
+              ["success", TOKENS.success],
+              ["info", TOKENS.accent],
+              ["warning", TOKENS.warning],
+              ["error", TOKENS.error],
             ] as const
           ).map(([severity, colour]) => ({
             props: { severity, variant: "standard" },
@@ -212,25 +237,31 @@ export const theme = createTheme({
     MuiTooltip: {
       styleOverrides: {
         tooltip: {
-          backgroundColor: "#1e2735",
+          backgroundColor: "#24272c",
           border: `1px solid ${TOKENS.lineStrong}`,
           color: TOKENS.ink,
           fontSize: 12,
           borderRadius: 6,
         },
-        arrow: { color: "#1e2735" },
+        arrow: { color: "#24272c" },
       },
     },
     MuiListItemButton: {
       styleOverrides: {
         root: {
           borderRadius: 8,
-          "&.Mui-selected": { backgroundColor: alpha(TOKENS.accent, 0.12) },
+          "&:hover": { backgroundColor: TOKENS.hover },
+          "&.Mui-selected": { backgroundColor: alpha(TOKENS.accent, 0.1) },
+          "&.Mui-selected:hover": { backgroundColor: alpha(TOKENS.accent, 0.14) },
         },
       },
     },
     MuiDivider: { styleOverrides: { root: { borderColor: TOKENS.line } } },
-    MuiAvatar: { styleOverrides: { root: { color: "#04121f" } } },
+    MuiAvatar: {
+      styleOverrides: {
+        root: { color: TOKENS.ink, backgroundColor: "#2c3036", border: `1px solid ${TOKENS.lineStrong}` },
+      },
+    },
   },
 });
 
